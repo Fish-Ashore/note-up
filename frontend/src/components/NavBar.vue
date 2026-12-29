@@ -36,8 +36,17 @@ function logout() {
   <header class="navbar">
     <div class="navbar-inner container">
       <RouterLink class="brand" to="/">
-        <span class="brand-mark">N</span>
-        <span class="brand-text">Note-Up<small>笔记发布站</small></span>
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 21v-8" />
+            <path d="M12 13c0-4 3-7 7-7 0 4-3 7-7 7Z" />
+            <path d="M12 16c0-3-2.5-5.5-6-5.5 0 3 2.5 5.5 6 5.5Z" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Note-Up</span>
+          <small>一座持续生长的数字花园</small>
+        </span>
       </RouterLink>
 
       <!-- 主导航；管理入口仅管理员可见 -->

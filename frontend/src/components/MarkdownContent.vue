@@ -7,7 +7,8 @@
  * 依赖：highlight.js、mermaid、katex 均为动态 import，未用到时不会增加首屏体积。
  */
 import { nextTick, onMounted, ref, watch } from 'vue'
-import 'highlight.js/styles/github-dark.css'
+
+// 代码块高亮配色由全局样式（style.css 中的 .hljs 主题）统一控制，与数字花园色系一致
 
 const props = defineProps({
   html: {
@@ -39,34 +40,114 @@ async function copyText(text) {
   document.body.removeChild(textarea)
 }
 
-function addCopyButton(pre) {
-  // 幂等：重复增强时已存在按钮就不再叠加
-  if (pre.querySelector('.code-copy-btn')) {
+// 常见代码语言标识到展示名的映射，未命中时回退为大写原名
+const LANGUAGE_LABELS = {
+  js: 'JavaScript',
+  javascript: 'JavaScript',
+  jsx: 'JSX',
+  ts: 'TypeScript',
+  typescript: 'TypeScript',
+  tsx: 'TSX',
+  json: 'JSON',
+  bash: 'Bash',
+  sh: 'Shell',
+  shell: 'Shell',
+  zsh: 'Zsh',
+  java: 'Java',
+  kotlin: 'Kotlin',
+  xml: 'XML',
+  html: 'HTML',
+  css: 'CSS',
+  scss: 'SCSS',
+  less: 'Less',
+  vue: 'Vue',
+  md: 'Markdown',
+  markdown: 'Markdown',
+  yaml: 'YAML',
+  yml: 'YAML',
+  sql: 'SQL',
+  py: 'Python',
+  python: 'Python',
+  go: 'Go',
+  rust: 'Rust',
+  c: 'C',
+  cpp: 'C++',
+  csharp: 'C#',
+  diff: 'Diff',
+  ini: 'INI',
+  toml: 'TOML',
+  dockerfile: 'Dockerfile',
+  nginx: 'Nginx',
+  http: 'HTTP',
+  plaintext: 'Text',
+  text: 'Text'
+}
+
+function languageLabel(code) {
+  const classList = code ? [...code.classList] : []
+  const token = classList.find(
+    (name) => name.startsWith('language-') || name.startsWith('lang-')
+  )
+  if (!token) {
+    return 'Text'
+  }
+  const raw = token.replace(/^(language-|lang-)/, '')
+  return LANGUAGE_LABELS[raw.toLowerCase()] || raw.toUpperCase()
+}
+
+function enhanceCodeBlock(pre) {
+  // 幂等：已包裹过的代码块直接跳过，避免重复增强
+  if (pre.parentElement?.classList.contains('code-block')) {
     return
   }
+  const code = pre.querySelector('code')
+  const wrapper = document.createElement('div')
+  wrapper.className = 'code-block'
+
+  // 头部：左侧语言标识，右侧复制按钮
+  const head = document.createElement('div')
+  head.className = 'code-block-head'
+
+  const lang = document.createElement('span')
+  lang.className = 'code-lang'
+  const dot = document.createElement('span')
+  dot.className = 'code-lang-dot'
+  dot.setAttribute('aria-hidden', 'true')
+  const label = document.createElement('span')
+  label.textContent = languageLabel(code)
+  lang.append(dot, label)
+
   const button = document.createElement('button')
   button.type = 'button'
   button.className = 'code-copy-btn'
-  button.textContent = '复制'
+  button.setAttribute('aria-label', '复制代码')
+  button.innerHTML =
+    '<svg class="code-copy-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15"/></svg><span class="code-copy-text">复制</span>'
+  const buttonText = button.querySelector('.code-copy-text')
+
   button.addEventListener('click', async () => {
-    // 只复制 code 内文本，排除按钮自身文字
-    const code = pre.querySelector('code')
+    // 只复制 code 内文本，排除头部按钮等界面文字
     const text = code ? code.textContent : pre.textContent
     try {
       await copyText(text)
-      button.textContent = '已复制'
+      buttonText.textContent = '已复制'
       button.classList.add('is-copied')
     } catch (error) {
       console.error('Copy failed', error)
-      button.textContent = '复制失败'
+      buttonText.textContent = '复制失败'
     }
     // 1.6 秒后恢复初始文案，给用户明确的操作反馈
     window.setTimeout(() => {
-      button.textContent = '复制'
+      buttonText.textContent = '复制'
       button.classList.remove('is-copied')
     }, 1600)
   })
-  pre.appendChild(button)
+
+  head.append(lang, button)
+
+  // 用包装层把头部与 pre 组合成一张完整卡片
+  pre.parentNode.insertBefore(wrapper, pre)
+  wrapper.append(head, pre)
 }
 
 async function enhance() {
@@ -92,15 +173,15 @@ async function enhance() {
         theme: 'base',
         // strict 模式过滤脚本与事件，降低不可信 Markdown 的 XSS 风险
         securityLevel: 'strict',
-        fontFamily: 'Inter, "Noto Sans SC", system-ui, sans-serif',
+        fontFamily: '"Noto Sans SC", system-ui, sans-serif',
         themeVariables: {
-          // 图表始终绘制在浅色画布上，暗色/浅色阅读主题下都保持清晰可读
-          primaryColor: '#eef4e4',
-          primaryTextColor: '#1c1d20',
-          primaryBorderColor: '#5c7a1c',
-          lineColor: '#7c828c',
-          secondaryColor: '#f4f1e8',
-          tertiaryColor: '#f7f6f2'
+          // 图表沿用数字花园的苔绿 + 奶油色系
+          primaryColor: '#e8efe4',
+          primaryTextColor: '#23281f',
+          primaryBorderColor: '#58795c',
+          lineColor: '#8a907f',
+          secondaryColor: '#f6e9e0',
+          tertiaryColor: '#faf7ef'
         }
       })
       for (const code of mermaidNodes) {
@@ -135,10 +216,10 @@ async function enhance() {
     }
   }
 
-  // 为普通代码块添加复制按钮（Mermaid 容器内不添加）
+  // 为普通代码块补充头部（语言标识 + 复制按钮），Mermaid 容器内不处理
   const preNodes = [...element.querySelectorAll('pre')]
     .filter((node) => !node.closest('.mermaid'))
-  preNodes.forEach((pre) => addCopyButton(pre))
+  preNodes.forEach((pre) => enhanceCodeBlock(pre))
 
   // 仅当内容可能含公式时才加载 KaTeX，避免无谓的 CSS/JS 请求
   if (html.includes('$')) {

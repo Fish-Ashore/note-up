@@ -2,7 +2,8 @@
 /**
  * 首页（路由 name: home，路径 /）
  *
- * 职责：展示公开笔记列表，并提供分类、标签筛选、分页与关键词搜索入口。
+ * 职责：以「数字花园」布局展示公开笔记——左侧常驻侧栏承载站点介绍、统计、
+ *       分类与标签云；右侧主栏展示最近生长的笔记（首篇特写 + 时间线）。
  * 路由参数（query）：page 页码（从 0 开始）、category 分类、tag 标签。
  * 列表状态全部由 URL 承载，刷新或分享链接后视图可以复现。
  * 数据来源：GET /notes（分页列表）、GET /categories 与 GET /tags（筛选项）。
@@ -11,8 +12,8 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, queryString } from '../api/client'
-import NoteCard from '../components/NoteCard.vue'
 import Pagination from '../components/Pagination.vue'
+import { formatDate, tagUrl } from '../utils/format'
 
 const route = useRoute()
 const router = useRouter()
@@ -24,7 +25,6 @@ const loading = ref(true)
 const error = ref('')
 const categories = ref([])
 const tags = ref([])
-const keyword = ref('')
 
 // 从 URL 查询参数派生筛选条件，保证“地址即状态”，便于回退和分享
 const page = computed(() => Number(route.query.page || 0))
@@ -32,6 +32,12 @@ const size = 9
 const category = computed(() => String(route.query.category || ''))
 const tag = computed(() => String(route.query.tag || ''))
 const hasFilter = computed(() => Boolean(category.value || tag.value))
+
+// 时间线结构：第一篇作为特写，其余按更新顺序排成时间线
+const featuredNote = computed(() => notes.value[0] || null)
+const restNotes = computed(() => notes.value.slice(1))
+// 侧栏标签云只展示前 16 个，避免侧栏过长
+const displayTags = computed(() => tags.value.slice(0, 16))
 
 // 按当前页码与筛选条件拉取列表；失败时保留错误信息，交给模板展示
 async function loadNotes() {
@@ -53,7 +59,7 @@ async function loadNotes() {
   }
 }
 
-// 分类与标签可并行加载；标签只取前 16 个，避免筛选区过长
+// 分类与标签可并行加载；标签保留全量用于统计，展示时再截取前 16 个
 async function loadFilters() {
   try {
     const [categoryList, tagList] = await Promise.all([
@@ -61,7 +67,7 @@ async function loadFilters() {
       api.get('/tags')
     ])
     categories.value = categoryList
-    tags.value = tagList.slice(0, 16)
+    tags.value = tagList
   } catch {
     // filters are optional
   }
@@ -87,16 +93,23 @@ function setTag(value) {
   updateQuery({ tag: value || '', page: undefined })
 }
 
+function toggleTag(name) {
+  setTag(tag.value === name ? '' : name)
+}
+
 function setPage(value) {
   updateQuery({ page: value || undefined })
 }
 
-// 首页搜索只做跳转，实际检索由 Search 页面按 ?q= 执行，避免两处维护搜索逻辑
-function submitSearch() {
-  const value = keyword.value.trim()
-  if (value) {
-    router.push({ name: 'search', query: { q: value } })
+// 标签云按篇数分三档字号，让高频标签自然凸显
+function tagSizeClass(count) {
+  if (count >= 4) {
+    return 't1'
   }
+  if (count >= 2) {
+    return 't2'
+  }
+  return 't3'
 }
 
 onMounted(() => {
@@ -109,128 +122,218 @@ watch(() => route.query, loadNotes, { deep: true })
 
 <template>
   <div class="page home-page">
-    <!-- 首屏介绍区：左侧标题与搜索，右侧 Bento 概览 -->
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>OBSIDIAN → WEB</p>
-        <h1>把本地笔记，<br />变成可以<span class="hl">慢慢读</span>的网站</h1>
-        <p class="hero-text">
-          双链、标签、Callout、公式与图表都在这里保留下来。源文件仍然属于你的 Vault。
-        </p>
-        <form class="hero-search" @submit.prevent="submitSearch">
-          <svg class="hero-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
-          <input v-model="keyword" type="search" placeholder="搜索标题或正文…" aria-label="搜索" />
-          <button class="btn btn-primary" type="submit">搜索</button>
-        </form>
-        <div class="hero-foot" aria-hidden="true">
-          <span>双向链接</span><span>Callout</span><span>KaTeX</span><span>Mermaid</span><span>全文检索</span>
-        </div>
-      </div>
-
-      <!-- Bento 概览：大格展示笔记总数（随筛选变化），小格展示分类与标签 -->
-      <div class="hero-bento">
-        <div class="tile tile-big">
-          <span class="tile-label">公开笔记 / PUBLISHED NOTES</span>
-          <div class="tile-big-row">
-            <strong class="tile-num">{{ total }}<small>篇</small></strong>
-            <span class="tile-badge">{{ hasFilter ? '筛选结果' : '持续生长' }}</span>
+    <div class="home-layout">
+      <!-- 左侧常驻花园侧栏：站点介绍、统计、知识图谱、分类与标签云 -->
+      <aside class="home-sidebar">
+        <section class="side-card">
+          <h2 class="side-title">关于这座花园</h2>
+          <p class="side-desc">
+            这里种着我的公开笔记：关于 Obsidian、阅读、工程与日常。它们会持续被修改、补充和重写，欢迎常来走走。
+          </p>
+          <div class="side-stats">
+            <div class="side-stat">
+              <strong>{{ total }}</strong>
+              <span>{{ hasFilter ? '筛选结果' : '篇笔记' }}</span>
+            </div>
+            <div class="side-stat">
+              <strong>{{ categories.length }}</strong>
+              <span>个分类</span>
+            </div>
+            <div class="side-stat">
+              <strong>{{ tags.length }}</strong>
+              <span>个标签</span>
+            </div>
           </div>
-          <div class="bars" aria-hidden="true">
-            <i></i><i></i><i></i><i></i><i></i><i></i>
-            <i></i><i></i><i></i><i></i><i></i><i class="dim"></i>
+          <div class="graph" aria-hidden="true">
+            <svg viewBox="0 0 220 112" fill="none">
+              <g stroke="#b9ccb4" stroke-width="1">
+                <line x1="54" y1="34" x2="112" y2="54" />
+                <line x1="112" y1="54" x2="172" y2="30" />
+                <line x1="112" y1="54" x2="154" y2="86" />
+                <line x1="112" y1="54" x2="64" y2="84" />
+                <line x1="54" y1="34" x2="34" y2="74" />
+                <line x1="172" y1="30" x2="196" y2="64" />
+                <line x1="64" y1="84" x2="154" y2="86" />
+              </g>
+              <g fill="#58795c">
+                <circle cx="112" cy="54" r="7" />
+                <circle cx="54" cy="34" r="4.5" />
+                <circle cx="172" cy="30" r="4.5" />
+                <circle cx="154" cy="86" r="4" />
+                <circle cx="64" cy="84" r="4" />
+              </g>
+              <g fill="#c9a08a">
+                <circle cx="34" cy="74" r="3" />
+                <circle cx="196" cy="64" r="3" />
+              </g>
+              <g font-family="JetBrains Mono, monospace" font-size="7" fill="#6b7264">
+                <text x="122" y="52">Obsidian</text>
+                <text x="12" y="28">前端</text>
+                <text x="182" y="26">后端</text>
+                <text x="162" y="96">生活</text>
+                <text x="44" y="98">指南</text>
+              </g>
+            </svg>
+            <div class="graph-cap">
+              <span>知识图谱 / GRAPH</span>
+              <span>{{ total }} notes</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="side-card side-block">
+          <h3 class="side-label">分类 / CATEGORIES</h3>
+          <ul class="cat-list">
+            <li>
+              <button
+                type="button"
+                class="cat-btn"
+                :class="{ active: !category }"
+                @click="setCategory('')"
+              >
+                <span>全部笔记</span>
+                <span class="cnt">{{ hasFilter ? '↺' : total }}</span>
+              </button>
+            </li>
+            <li v-for="item in categories" :key="item">
+              <button
+                type="button"
+                class="cat-btn"
+                :class="{ active: category === item }"
+                @click="setCategory(item)"
+              >
+                <span>{{ item }}</span>
+              </button>
+            </li>
+          </ul>
+        </section>
+
+        <section v-if="displayTags.length" class="side-card side-block">
+          <h3 class="side-label">标签 / TAGS</h3>
+          <div class="tag-cloud">
+            <button
+              v-for="item in displayTags"
+              :key="item.name"
+              type="button"
+              class="tag-cloud-btn"
+              :class="[tagSizeClass(item.count), { active: tag === item.name }]"
+              @click="toggleTag(item.name)"
+            >
+              #{{ item.name }}
+            </button>
+          </div>
+        </section>
+      </aside>
+
+      <!-- 右侧主栏：最近生长的笔记 -->
+      <main class="home-main">
+        <div class="main-head">
+          <div>
+            <p class="eyebrow">
+              <span class="eyebrow-dot" aria-hidden="true"></span>
+              {{ hasFilter ? '筛选视图 / Filtered' : '最近生长 / Growing now' }}
+            </p>
+            <h1>{{ hasFilter ? '筛选结果' : '最近生长的笔记' }}</h1>
+            <p>
+              {{ hasFilter
+                ? '当前筛选条件下的笔记，点击侧栏分类或标签可继续切换。'
+                : '每一篇笔记都是一株慢慢长大的植物，最近一次浇灌是在今天。' }}
+            </p>
+          </div>
+          <span class="count">共 {{ total }} 篇</span>
+        </div>
+
+        <p v-if="error" class="alert alert-error">{{ error }}</p>
+
+        <!-- 加载态：与最终内容结构相似的骨架，避免布局跳动 -->
+        <div v-if="loading" class="garden-skeleton" aria-hidden="true">
+          <div class="skeleton skeleton-featured"></div>
+          <div class="skeleton skeleton-row"></div>
+          <div class="skeleton skeleton-row"></div>
+          <div class="skeleton skeleton-row"></div>
+        </div>
+
+        <div v-else-if="notes.length === 0" class="empty-state">
+          没有找到符合条件的笔记。
+          <div v-if="hasFilter" class="empty-reset">
+            <button class="btn btn-ghost btn-sm" type="button" @click="setCategory(''); setTag('')">
+              清除筛选
+            </button>
           </div>
         </div>
-        <div class="tile tile-sm">
-          <span class="tile-label">分类</span>
-          <strong class="tile-num">{{ categories.length }}<small>个</small></strong>
-        </div>
-        <div class="tile tile-sm">
-          <span class="tile-label">标签</span>
-          <strong class="tile-num">{{ tags.length }}<small>个</small></strong>
-        </div>
-        <div class="tile tile-status">
-          <span class="pulse" aria-hidden="true"></span>
-          Vault 已连接 · 增量索引运行中
-          <code>live</code>
-        </div>
-      </div>
-    </section>
 
-    <!-- 筛选区：分类与标签都通过修改 URL 查询参数生效 -->
-    <section class="filters">
-      <div class="filter-group">
-        <span class="filter-label">分类</span>
-        <button
-          class="chip"
-          :class="{ active: !category }"
-          type="button"
-          @click="setCategory('')"
-        >
-          全部
-        </button>
-        <button
-          v-for="item in categories"
-          :key="item"
-          class="chip"
-          :class="{ active: category === item }"
-          type="button"
-          @click="setCategory(item)"
-        >
-          {{ item }}
-        </button>
-      </div>
-      <div v-if="tags.length" class="filter-group">
-        <span class="filter-label">标签</span>
-        <button
-          class="chip"
-          :class="{ active: !tag }"
-          type="button"
-          @click="setTag('')"
-        >
-          全部
-        </button>
-        <button
-          v-for="item in tags"
-          :key="item.name"
-          class="chip"
-          :class="{ active: tag === item.name }"
-          type="button"
-          @click="setTag(item.name)"
-        >
-          #{{ item.name }} <em>{{ item.count }}</em>
-        </button>
-      </div>
-    </section>
+        <template v-else>
+          <!-- 特写笔记：全栏唯一带明显阴影的卡片，左侧苔绿竖条作为签名元素 -->
+          <article class="featured-note">
+            <RouterLink
+              class="featured-link"
+              :to="{ name: 'note', params: { slug: featuredNote.slug } }"
+            >
+              <div class="featured-top">
+                <span class="grow-badge">精选 · 本周浇灌</span>
+                <span v-if="featuredNote.category" class="featured-cat">{{ featuredNote.category }}</span>
+                <time>{{ formatDate(featuredNote.updatedAt) }}</time>
+              </div>
+              <h2>{{ featuredNote.title }}</h2>
+              <p>{{ featuredNote.excerpt || '暂无摘要' }}</p>
+            </RouterLink>
+            <div class="featured-foot">
+              <div v-if="featuredNote.tags?.length" class="tags">
+                <RouterLink
+                  v-for="item in featuredNote.tags"
+                  :key="item"
+                  :to="tagUrl(item)"
+                >
+                  #{{ item }}
+                </RouterLink>
+              </div>
+              <RouterLink
+                class="read-meta"
+                :to="{ name: 'note', params: { slug: featuredNote.slug } }"
+              >
+                阅读全文 <i aria-hidden="true">→</i>
+              </RouterLink>
+            </div>
+          </article>
 
-    <!-- 列表区：错误提示独立展示，内容按 加载中 → 空结果 → 正常列表 分支渲染 -->
-    <section class="content-section">
-      <div class="section-heading">
-        <h2>{{ hasFilter ? '筛选结果' : '最近更新' }}</h2>
-        <span v-if="!loading" class="muted small">共 {{ total }} 篇</span>
-      </div>
+          <!-- 时间线：其余笔记按更新时间依次排列 -->
+          <div class="timeline-head"><h3>时间线 / Timeline</h3></div>
+          <ol class="timeline">
+            <li v-for="note in restNotes" :key="note.id" class="t-item">
+              <div class="t-date">{{ formatDate(note.updatedAt) }}</div>
+              <div class="t-rail"><span class="t-dot"></span></div>
+              <div class="t-body">
+                <div class="t-meta">
+                  <span class="cat">{{ note.category || '未分类' }}</span>
+                </div>
+                <h4>
+                  <RouterLink :to="{ name: 'note', params: { slug: note.slug } }">
+                    {{ note.title }}
+                  </RouterLink>
+                </h4>
+                <p>{{ note.excerpt || '暂无摘要' }}</p>
+                <div v-if="note.tags?.length" class="tags">
+                  <RouterLink
+                    v-for="item in note.tags"
+                    :key="item"
+                    :to="tagUrl(item)"
+                  >
+                    #{{ item }}
+                  </RouterLink>
+                </div>
+              </div>
+            </li>
+          </ol>
+        </template>
 
-      <p v-if="error" class="alert alert-error">{{ error }}</p>
-      <!-- 用 3 张骨架卡占位，避免加载期间列表区域高度跳动 -->
-      <div v-if="loading" class="note-grid">
-        <div v-for="n in 3" :key="n" class="note-card skeleton"></div>
-      </div>
-      <div v-else-if="notes.length === 0" class="empty-state">
-        没有找到符合条件的笔记。
-      </div>
-      <div v-else class="note-grid">
-        <NoteCard v-for="note in notes" :key="note.id" :note="note" />
-      </div>
-
-      <!-- 分页组件通过 update:page 事件回写 URL -->
-      <Pagination
-        :page="page"
-        :size="size"
-        :total="total"
-        @update:page="setPage"
-      />
-    </section>
+        <!-- 分页组件通过 update:page 事件回写 URL -->
+        <Pagination
+          :page="page"
+          :size="size"
+          :total="total"
+          @update:page="setPage"
+        />
+      </main>
+    </div>
   </div>
 </template>
