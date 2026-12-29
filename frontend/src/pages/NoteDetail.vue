@@ -13,6 +13,7 @@ import { api } from '../api/client'
 import MarkdownContent from '../components/MarkdownContent.vue'
 import CommentSection from '../components/CommentSection.vue'
 import { formatDate, tagUrl } from '../utils/format'
+import { readingTheme, setReadingTheme } from '../utils/theme'
 
 const route = useRoute()
 const note = ref(null)
@@ -54,7 +55,30 @@ watch(() => route.params.slug, load, { immediate: true })
 
 <template>
   <div class="page note-page">
-    <RouterLink class="back-link" to="/">← 返回笔记列表</RouterLink>
+    <div class="note-topbar">
+      <RouterLink class="back-link" to="/">← 返回笔记列表</RouterLink>
+      <!-- 阅读主题切换：进入详情页默认浅色阅读，偏好写入 localStorage -->
+      <div class="reading-toggle" role="group" aria-label="阅读主题">
+        <button
+          type="button"
+          class="reading-option"
+          :class="{ active: readingTheme === 'light' }"
+          :aria-pressed="readingTheme === 'light'"
+          @click="setReadingTheme('light')"
+        >
+          <span aria-hidden="true">☀</span> 浅色阅读
+        </button>
+        <button
+          type="button"
+          class="reading-option"
+          :class="{ active: readingTheme === 'dark' }"
+          :aria-pressed="readingTheme === 'dark'"
+          @click="setReadingTheme('dark')"
+        >
+          <span aria-hidden="true">☾</span> 深夜阅读
+        </button>
+      </div>
+    </div>
 
     <p v-if="loading" class="muted">加载中…</p>
     <div v-else-if="error" class="empty-state">

@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>方案 B · 深夜工作室 — Note-Up 设计提案</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #08090a;
+    --surface: #101113;
+    --surface-2: #17181b;
+    --line: rgba(255, 255, 255, 0.08);
+    --line-strong: rgba(255, 255, 255, 0.16);
+    --text: #ededef;
+    --muted: #9a9ca3;
+    --dim: #6b6e76;
+    --accent: #c8f169;
+    --accent-ink: #0b0d07;
+    --sans: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    background: var(--bg); color: var(--text);
+    font-family: var(--sans); font-size: 15px; line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.028) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.028) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(ellipse 90% 60% at 50% 0%, #000 10%, transparent 78%);
+    mask-image: radial-gradient(ellipse 90% 60% at 50% 0%, #000 10%, transparent 78%);
+  }
+  body::after {
+    content: ""; position: fixed; top: -260px; left: 50%; transform: translateX(-50%);
+    width: 900px; height: 560px; pointer-events: none; z-index: 0;
+    background: radial-gradient(closest-side, rgba(200, 241, 105, 0.10), rgba(124, 108, 255, 0.06) 55%, transparent 75%);
+    filter: blur(24px);
+  }
+  a { color: inherit; text-decoration: none; }
+  ::selection { background: rgba(200, 241, 105, 0.28); }
+
+  .wrap { position: relative; z-index: 1; width: min(1120px, calc(100% - 48px)); margin: 0 auto; }
+
+  /* ---------- floating nav ---------- */
+  .nav-shell { position: sticky; top: 14px; z-index: 60; padding-top: 14px; }
+  .navbar {
+    display: flex; align-items: center; gap: 8px;
+    height: 56px; padding: 0 10px 0 14px;
+    background: rgba(16, 17, 19, 0.78);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: 0 16px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.02em; font-size: 15.5px; }
+  .brand-mark {
+    width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+    background: var(--accent); color: var(--accent-ink);
+    font-weight: 800; font-size: 14px;
+    box-shadow: 0 0 0 1px rgba(200,241,105,.4), 0 6px 16px rgba(200,241,105,.18);
+  }
+  .brand-ver {
+    font-family: var(--mono); font-size: 10px; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; font-weight: 400;
+  }
+  .nav-links { display: flex; gap: 2px; margin-left: 22px; }
+  .nav-links a {
+    padding: 7px 12px; border-radius: 9px; font-size: 13.5px; color: var(--muted);
+    transition: background .15s ease, color .15s ease;
+  }
+  .nav-links a:hover { color: var(--text); background: rgba(255,255,255,.05); }
+  .nav-links a.active { color: var(--text); background: rgba(255,255,255,.07); }
+  .nav-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 36px; padding: 0 14px; border-radius: 10px;
+    border: 1px solid transparent; font: inherit; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: .15s ease; white-space: nowrap;
+  }
+  .btn-ghost { color: var(--text); border-color: var(--line); background: rgba(255,255,255,.02); }
+  .btn-ghost:hover { background: rgba(255,255,255,.06); border-color: var(--line-strong); }
+  .btn-accent {
+    color: var(--accent-ink); background: var(--accent);
+    box-shadow: 0 6px 18px rgba(200,241,105,.22), inset 0 1px 0 rgba(255,255,255,.4);
+  }
+  .btn-accent:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+  /* ---------- hero ---------- */
+  .hero {
+    display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    gap: 44px; align-items: center;
+    padding: 84px 0 56px;
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 10px;
+    margin: 0 0 22px; padding: 5px 12px 5px 9px;
+    border: 1px solid var(--line); border-radius: 999px;
+    background: rgba(255,255,255,.03);
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--muted);
+  }
+  .eyebrow .dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 0 3px rgba(200,241,105,.16);
+  }
+  .hero h1 {
+    margin: 0 0 20px;
+    font-size: clamp(34px, 4.3vw, 54px);
+    line-height: 1.12; letter-spacing: -0.042em; font-weight: 800;
+    background: linear-gradient(180deg, #ffffff 30%, #a9abb2 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero h1 em { font-style: normal; color: var(--accent); -webkit-text-fill-color: var(--accent); }
+  .hero-lede { max-width: 500px; margin: 0 0 28px; color: var(--muted); font-size: 16px; }
+
+  .command {
+    display: flex; align-items: center; gap: 10px;
+    max-width: 520px; height: 54px; padding: 0 8px 0 16px;
+    background: linear-gradient(180deg, #15161a, #0f1012);
+    border: 1px solid var(--line-strong); border-radius: 14px;
+    box-shadow: 0 18px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  .command svg { flex: none; color: var(--dim); }
+  .command input {
+    flex: 1; min-width: 0; border: 0; background: transparent; outline: none;
+    color: var(--text); font: inherit; font-size: 14.5px;
+  }
+  .command input::placeholder { color: var(--dim); }
+  .kbd {
+    flex: none; display: inline-flex; align-items: center; gap: 2px;
+    padding: 3px 7px; border-radius: 6px; border: 1px solid var(--line);
+    background: rgba(255,255,255,.04); font-family: var(--mono); font-size: 10.5px; color: var(--muted);
+  }
+  .command .btn { height: 38px; padding: 0 16px; border-radius: 9px; }
+  .hero-foot {
+    display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 20px;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; color: var(--dim);
+  }
+  .hero-foot span::before { content: "·"; margin-right: 8px; color: var(--accent); }
+
+  /* ---------- bento stats ---------- */
+  .bento { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .tile {
+    position: relative; overflow: hidden;
+    padding: 18px 18px 16px;
+    background: linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.015));
+    border: 1px solid var(--line); border-radius: 16px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 20px 50px rgba(0,0,0,.35);
+  }
+  .tile::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(240px 120px at 100% 0%, rgba(200,241,105,.10), transparent 70%);
+  }
+  .tile-big { grid-column: 1 / -1; padding: 22px 22px 18px; }
+  .tile-label { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .tile-big-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .tile-num { font-size: 54px; font-weight: 800; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .tile-num small { font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+  .delta {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 8px; border-radius: 999px;
+    background: rgba(200,241,105,.12); color: var(--accent);
+    font-family: var(--mono); font-size: 10.5px;
+  }
+  .bars { display: flex; align-items: flex-end; gap: 5px; height: 46px; margin-top: 16px; }
+  .bars i {
+    flex: 1; border-radius: 3px 3px 1px 1px;
+    background: linear-gradient(180deg, rgba(200,241,105,.75), rgba(200,241,105,.10));
+    opacity: .85;
+  }
+  .bars i.dim { background: rgba(255,255,255,.10); }
+  .tile-sm .tile-num { font-size: 32px; font-weight: 700; letter-spacing: -0.03em; }
+  .tile-status {
+    grid-column: 1 / -1; display: flex; align-items: center; gap: 10px;
+    padding: 13px 16px; font-size: 12.5px; color: var(--muted);
+  }
+  .tile-status .pulse {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 0 0 rgba(200,241,105,.5); animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(200,241,105,.45); }
+    70% { box-shadow: 0 0 0 7px rgba(200,241,105,0); }
+    100% { box-shadow: 0 0 0 0 rgba(200,241,105,0); }
+  }
+  .tile-status code { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--dim); }
+
+  /* ---------- filters ---------- */
+  .filter-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px;
+    padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  }
+  .filter-group { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .filter-cap { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em; color: var(--dim); margin-right: 4px; }
+  .chip {
+    padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line);
+    background: rgba(255,255,255,.02); color: var(--muted);
+    font: inherit; font-size: 12.5px; cursor: pointer; transition: .15s ease;
+  }
+  .chip:hover { color: var(--text); border-color: var(--line-strong); }
+  .chip.active { color: var(--accent); border-color: rgba(200,241,105,.4); background: rgba(200,241,105,.08); }
+  .tag-chip {
+    padding: 3px 2px; border: 0; background: none; color: var(--dim);
+    font-family: var(--mono); font-size: 11.5px; cursor: pointer;
+  }
+  .tag-chip:hover { color: var(--text); }
+  .tag-chip.active { color: var(--accent); }
+
+  /* ---------- notes ---------- */
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; margin: 36px 0 16px; }
+  .section-head h2 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+  .section-head span { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+  .notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .note {
+    position: relative; display: flex; flex-direction: column; min-height: 214px;
+    padding: 18px 18px 16px;
+    background: linear-gradient(180deg, var(--surface-2), var(--surface));
+    border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.05), 0 14px 30px rgba(0,0,0,.28);
+    transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+  }
+  .note:hover {
+    transform: translateY(-3px); border-color: rgba(200,241,105,.34);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 22px 46px rgba(0,0,0,.5), 0 0 0 1px rgba(200,241,105,.08);
+  }
+  .note-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .cat {
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em;
+    padding: 2px 8px; border-radius: 6px;
+    border: 1px solid var(--line-strong); color: var(--muted);
+  }
+  .cat.accent { color: var(--accent); border-color: rgba(200,241,105,.3); background: rgba(200,241,105,.06); }
+  .note time { font-family: var(--mono); font-size: 10.5px; color: var(--dim); }
+  .note h3 { margin: 0 0 8px; font-size: 18px; line-height: 1.4; font-weight: 650; letter-spacing: -0.02em; }
+  .note:hover h3 { color: var(--accent); }
+  .note p {
+    margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.7;
+    display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .note-foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 16px; }
+  .note-tags { display: flex; flex-wrap: wrap; gap: 8px; font-family: var(--mono); font-size: 10.5px; color: var(--dim); }
+  .arrow {
+    width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+    border: 1px solid var(--line); color: var(--muted); font-size: 13px;
+    transition: .2s ease; flex: none;
+  }
+  .note:hover .arrow { background: var(--accent); color: var(--accent-ink); border-color: transparent; transform: translateX(2px); }
+
+  .pagination { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 36px 0 8px; }
+  .page-btn {
+    min-width: 34px; height: 34px; padding: 0 10px; display: inline-grid; place-items: center;
+    border-radius: 9px; border: 1px solid var(--line); background: rgba(255,255,255,.02);
+    font-family: var(--mono); font-size: 12px; color: var(--muted); cursor: pointer;
+  }
+  .page-btn:hover { color: var(--text); border-color: var(--line-strong); }
+  .page-btn.cur { color: var(--accent); border-color: rgba(200,241,105,.4); background: rgba(200,241,105,.08); }
+
+  footer { position: relative; z-index: 1; margin-top: 48px; padding: 26px 0 90px; border-top: 1px solid var(--line); }
+  .footer-in { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--dim); }
+  .footer-in code { font-family: var(--mono); font-size: 11px; }
+
+  .dock {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 4px; padding: 5px;
+    background: rgba(24, 25, 28, 0.92); color: #ededef; border: 1px solid rgba(255,255,255,.1);
+    border-radius: 999px; box-shadow: 0 10px 34px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.06);
+    font-size: 12px; z-index: 99; backdrop-filter: blur(10px);
+  }
+  .dock a { padding: 6px 13px; border-radius: 999px; color: rgba(237,237,239,.65); white-space: nowrap; }
+  .dock a:hover { color: #fff; }
+  .dock a.cur { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+  .dock .sep { width: 1px; height: 14px; background: rgba(255,255,255,.14); margin: 0 2px; }
+
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; gap: 36px; padding-top: 56px; }
+    .notes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .nav-links { display: none; }
+  }
+  @media (max-width: 640px) {
+    .notes { grid-template-columns: 1fr; }
+    .brand-ver, .kbd { display: none; }
+    .hero { padding-top: 40px; }
+    .tile-big-top { flex-direction: column; align-items: flex-start; }
+    .dock { max-width: calc(100% - 16px); overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+
+<div class="nav-shell">
+  <div class="wrap">
+    <header class="navbar">
+      <a class="brand" href="#">
+        <span class="brand-mark">N</span>
+        Note-Up
+        <span class="brand-ver">v1.0</span>
+      </a>
+      <nav class="nav-links">
+        <a class="active" href="#">首页</a>
+        <a href="#">搜索</a>
+        <a href="#">管理</a>
+      </nav>
+      <div class="nav-right">
+        <a class="btn btn-ghost" href="#">登录</a>
+        <a class="btn btn-accent" href="#">注册</a>
+      </div>
+    </header>
+  </div>
+</div>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <p class="eyebrow"><span class="dot"></span>OBSIDIAN → WEB</p>
+      <h1>把本地笔记，<br />变成可以<em>慢慢读</em>的网站</h1>
+      <p class="hero-lede">双链、标签、Callout、公式与图表都在这里保留下来。源文件仍然属于你的 Vault。</p>
+      <form class="command" onsubmit="return false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" placeholder="搜索标题或正文…" aria-label="搜索" />
+        <span class="kbd">⌘ K</span>
+        <button class="btn btn-accent" type="submit">搜索</button>
+      </form>
+      <div class="hero-foot">
+        <span>双向链接</span><span>Callout</span><span>KaTeX</span><span>Mermaid</span><span>全文检索</span>
+      </div>
+    </div>
+
+    <div class="bento" aria-label="站点概览">
+      <div class="tile tile-big">
+        <div class="tile-label">公开笔记 / Published notes</div>
+        <div class="tile-big-top">
+          <div class="tile-num">128<small>篇</small></div>
+          <span class="delta">↑ 本周 +6</span>
+        </div>
+        <div class="bars" aria-hidden="true">
+          <i style="height:32%"></i><i style="height:46%"></i><i style="height:40%"></i><i style="height:58%"></i>
+          <i style="height:52%"></i><i style="height:70%"></i><i style="height:64%"></i><i style="height:82%"></i>
+          <i style="height:76%"></i><i style="height:92%"></i><i style="height:86%"></i><i class="dim" style="height:100%"></i>
+        </div>
+      </div>
+      <div class="tile tile-sm">
+        <div class="tile-label">分类</div>
+        <div class="tile-num">12<small>个</small></div>
+      </div>
+      <div class="tile tile-sm">
+        <div class="tile-label">标签</div>
+        <div class="tile-num">64<small>个</small></div>
+      </div>
+      <div class="tile tile-status">
+        <span class="pulse"></span>
+        索引器运行中 · 刚刚完成一次增量同步
+        <code>2 min ago</code>
+      </div>
+    </div>
+  </section>
+
+  <section class="filter-bar" aria-label="筛选">
+    <div class="filter-group">
+      <span class="filter-cap">分类</span>
+      <button class="chip active" type="button">全部</button>
+      <button class="chip" type="button">入门</button>
+      <button class="chip" type="button">前端</button>
+      <button class="chip" type="button">后端</button>
+      <button class="chip" type="button">指南</button>
+      <button class="chip" type="button">示例</button>
+      <button class="chip" type="button">生活</button>
+    </div>
+    <div class="filter-group">
+      <span class="filter-cap">标签</span>
+      <button class="tag-chip active" type="button">全部</button>
+      <button class="tag-chip" type="button">#obsidian 12</button>
+      <button class="tag-chip" type="button">#markdown 9</button>
+      <button class="tag-chip" type="button">#java 8</button>
+      <button class="tag-chip" type="button">#katex 5</button>
+      <button class="tag-chip" type="button">#咖啡 4</button>
+    </div>
+  </section>
+
+  <div class="section-head">
+    <h2>最近更新</h2>
+    <span>128 NOTES · PAGE 01 / 15</span>
+  </div>
+
+  <section class="notes">
+    <article class="note">
+      <div class="note-head"><span class="cat accent">前端</span><time>2026-10-27</time></div>
+      <h3><a href="#">Markdown 渲染管线</a></h3>
+      <p>从 Obsidian 方言到 HTML，记录 wikilink、Callout、KaTeX 与 Mermaid 在服务端的转换流程。</p>
+      <div class="note-foot">
+        <div class="note-tags"><span>#markdown</span><span>#flexmark</span><span>#katex</span></div>
+        <span class="arrow">→</span>
+      </div>
+    </article>
+    <article class="note">
+      <div class="note-head"><span class="cat">后端</span><time>2026-10-22</time></div>
+      <h3><a href="#">索引器设计</a></h3>
+      <p>增量扫描 Vault、解析 Frontmatter、维护双向链接索引与全文检索的全部细节。</p>
+      <div class="note-foot">
+        <div class="note-tags"><span>#java</span><span>#spring-boot</span><span>#索引</span></div>
+        <span class="arrow">→</span>
+      </div>
+    </article>
+    <article class="note">
+      <div class="note-head"><span class="cat">指南</span><time>2026-10-18</time></div>
+      <h3><a href="#">Obsidian 方言指南</a></h3>
+      <p>收录 Note-Up 支持的 Obsidian 语法：双链、嵌入、Callout、标签与 Frontmatter 约定。</p>
+      <div class="note-foot">
+        <div class="note-tags"><span>#obsidian</span><span>#转换</span><span>#markdown</span></div>
+        <span class="arrow">→</span>
+      </div>
+    </article>
+    <article class="note">
+      <div class="note-head"><span class="cat">入门</span><time>2026-10-08</time></div>
+      <h3><a href="#">欢迎来到 Note-Up</a></h3>
+      <p>五分钟了解如何把你的 Vault 变成公开站点，以及发布前需要检查的事项。</p>
+      <div class="note-foot">
+        <div class="note-tags"><span>#指南</span><span>#obsidian</span></div>
+        <span class="arrow">→</span>
+      </div>
+    </article>
+    <article class="note">
+      <div class="note-head"><span class="cat">生活</span><time>2026-10-03</time></div>
+      <h3><a href="#">手冲咖啡笔记</a></h3>
+      <p>水温 92°C，粉水比 1:15，两段式注水。记录最近折腾的几支豆子与器具。</p>
+      <div class="note-foot">
+        <div class="note-tags"><span>#咖啡</span><span>#生活</span><span>#手冲</span></div>
+        <span class="arrow">→</span>
+      </div>
+    </article>
+    <article class="note">
+      <div class="note-head"><span class="cat">示例</span><time>2026-10-01</time></div>
+      <h3><a href="#">数学公式示例</a></h3>
+      <p>行内公式、块级公式与多行对齐环境在 Markdown 中的写法，以及转义注意点。</p>
+      <div class="note-foot">
+        <div class="note-tags"><span>#数学</span><span>#katex</span></div>
+        <span class="arrow">→</span>
+      </div>
+    </article>
+  </section>
+
+  <nav class="pagination" aria-label="分页">
+    <span class="page-btn">←</span>
+    <span class="page-btn cur">01</span>
+    <span class="page-btn">02</span>
+    <span class="page-btn">03</span>
+    <span class="page-btn">…</span>
+    <span class="page-btn">15</span>
+    <span class="page-btn">→</span>
+  </nav>
+</main>
+
+<footer>
+  <div class="wrap footer-in">
+    <span>© 2026 Note-Up · 笔记发布站</span>
+    <code>Obsidian → Web · vault owned by you</code>
+  </div>
+</footer>
+
+<nav class="dock" aria-label="方案切换">
+  <a href="index.html">总览</a>
+  <span class="sep"></span>
+  <a href="a-editorial.html">A 纸本编辑部</a>
+  <a class="cur" href="b-atelier.html">B 深夜工作室</a>
+  <a href="c-swiss.html">C 瑞士网格</a>
+  <a href="d-garden.html">D 数字花园</a>
+</nav>
+
+</body>
+</html>

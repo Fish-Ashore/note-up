@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>方案 C · 瑞士网格 — Note-Up 设计提案</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&family=Noto+Sans+SC:wght@400;500;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #ffffff;
+    --surface: #f4f4f0;
+    --ink: #0a0a0a;
+    --ink-2: #333333;
+    --muted: #5a5a5a;
+    --line: #0a0a0a;
+    --line-soft: #d8d8d2;
+    --line-faint: #ecece8;
+    --accent: #ff3d00;
+    --sans: "Inter", "Helvetica Neue", Arial, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); font-size: 15px; line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  ::selection { background: var(--accent); color: #fff; }
+
+  .wrap { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
+
+  /* ---------- header ---------- */
+  .site-header { border-bottom: 1px solid var(--line); background: #fff; position: sticky; top: 0; z-index: 50; }
+  .header-inner { display: flex; align-items: center; gap: 28px; height: 66px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 26px; height: 26px; background: var(--ink); color: #fff;
+    display: grid; place-items: center; font-weight: 900; font-size: 13px; letter-spacing: -0.04em;
+  }
+  .brand-word { font-weight: 900; font-size: 19px; letter-spacing: -0.04em; }
+  .brand-word em { font-style: normal; color: var(--accent); }
+  .brand-sub { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 0.1em; margin-left: 2px; }
+  .nav { display: flex; align-items: center; gap: 4px; margin-left: 8px; }
+  .nav a {
+    display: inline-flex; align-items: baseline; gap: 6px;
+    padding: 6px 12px; font-size: 13.5px; font-weight: 600; color: var(--ink-2);
+  }
+  .nav a sup { font-family: var(--mono); font-size: 9.5px; font-weight: 400; color: var(--muted); }
+  .nav a:hover { background: var(--ink); color: #fff; }
+  .nav a:hover sup { color: rgba(255,255,255,.6); }
+  .nav a.active { background: var(--ink); color: #fff; }
+  .nav a.active sup { color: var(--accent); }
+  .header-search { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .header-search input {
+    width: 180px; padding: 6px 2px; border: 0; border-bottom: 1px solid var(--line);
+    background: transparent; font: inherit; font-size: 13px; outline: none; border-radius: 0;
+  }
+  .header-search input::placeholder { color: var(--muted); }
+  .header-search button {
+    border: 0; background: var(--ink); color: #fff; padding: 7px 12px;
+    font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; border-radius: 0;
+    transition: background .15s ease;
+  }
+  .header-search button:hover { background: var(--accent); }
+  .auth { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+  .auth a { padding: 7px 14px; }
+  .auth .text { color: var(--ink-2); }
+  .auth .text:hover { color: var(--accent); }
+  .auth .solid { background: var(--accent); color: #fff; transition: background .15s ease; }
+  .auth .solid:hover { background: var(--ink); }
+
+  /* ---------- hero ---------- */
+  .hero-wrap { position: relative; border-bottom: 1px solid var(--line); }
+  .guides { position: absolute; inset: 0; pointer-events: none; display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; }
+  .guides i { border-left: 1px solid var(--line-faint); }
+  .guides i:last-child { border-right: 1px solid var(--line-faint); }
+  .hero { position: relative; padding: 44px 0 36px; }
+  .hero-kicker {
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    margin-bottom: 34px; color: var(--muted);
+  }
+  .hero-kicker strong { color: var(--ink); font-weight: 500; }
+  .hero-kicker em { font-style: normal; display: inline-block; width: 9px; height: 9px; background: var(--accent); margin-right: 8px; vertical-align: 0; }
+  .hero-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; align-items: end; }
+  .hero-copy { grid-column: 1 / span 9; }
+  .hero h1 {
+    margin: 0 0 26px;
+    font-size: clamp(42px, 6.4vw, 86px);
+    font-weight: 900; line-height: 1.02; letter-spacing: -0.045em;
+  }
+  .hero h1 .hl {
+    display: inline-block; padding: 0 0.08em; background: var(--accent); color: #fff;
+    transform: translateY(-0.02em);
+  }
+  .hero-lede { max-width: 520px; margin: 0 0 26px; color: var(--ink-2); font-size: 16px; line-height: 1.7; }
+  .search-row { display: flex; max-width: 580px; border: 1px solid var(--line); }
+  .search-row input {
+    flex: 1; min-width: 0; padding: 14px 16px; border: 0; background: #fff; outline: none;
+    font: inherit; font-size: 14px; color: var(--ink); border-radius: 0;
+  }
+  .search-row input::placeholder { color: var(--muted); }
+  .search-row button {
+    padding: 0 24px; border: 0; border-left: 1px solid var(--line);
+    background: var(--ink); color: #fff; font: inherit; font-size: 13px; font-weight: 700;
+    letter-spacing: 0.06em; cursor: pointer; transition: background .15s ease;
+  }
+  .search-row button:hover { background: var(--accent); }
+  .hero-side { grid-column: 10 / span 3; display: flex; flex-direction: column; gap: 18px; padding-bottom: 4px; }
+  .swatch { width: 64px; height: 64px; background: var(--accent); display: grid; place-items: end start; padding: 6px; }
+  .swatch span { font-family: var(--mono); font-size: 9px; color: #fff; letter-spacing: 0.06em; }
+  .hero-side p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.75; }
+  .hero-side p strong { color: var(--ink); font-weight: 700; }
+
+  /* ---------- stats strip ---------- */
+  .stats-strip { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 2px solid var(--line); }
+  .stat-cell { padding: 20px 22px 22px 0; border-right: 1px solid var(--line-soft); }
+  .stat-cell + .stat-cell { padding-left: 22px; }
+  .stat-cell:last-child { border-right: 0; }
+  .stat-cell .num { font-size: clamp(32px, 4vw, 52px); font-weight: 900; letter-spacing: -0.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .stat-cell .num small { font-size: 12px; font-weight: 700; letter-spacing: 0; color: var(--muted); margin-left: 4px; }
+  .stat-cell .cap { margin-top: 8px; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .stat-cell.accent .num { color: var(--accent); }
+
+  /* ---------- filters ---------- */
+  .filters { padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .filter-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
+  .filter-line + .filter-line { margin-top: 8px; }
+  .filter-cap { width: 70px; flex: none; font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .cat-btn {
+    display: inline-flex; align-items: baseline; gap: 6px;
+    padding: 6px 12px; border: 0; background: transparent; border-radius: 0;
+    font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-2); cursor: pointer;
+  }
+  .cat-btn sup { font-family: var(--mono); font-size: 9px; font-weight: 400; color: var(--muted); }
+  .cat-btn:hover { background: var(--accent); color: #fff; }
+  .cat-btn:hover sup { color: rgba(255,255,255,.7); }
+  .cat-btn.active { background: var(--ink); color: #fff; }
+  .cat-btn.active sup { color: var(--accent); }
+  .tag-btn {
+    padding: 2px 0; margin-right: 16px; border: 0; background: none;
+    font: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer;
+    border-bottom: 1px solid transparent;
+  }
+  .tag-btn:hover { color: var(--ink); border-bottom-color: var(--ink); }
+  .tag-btn.active { color: var(--ink); font-weight: 700; border-bottom-color: var(--accent); }
+
+  /* ---------- index ---------- */
+  .index-section { padding: 30px 0 18px; }
+  .index-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+  .index-head h2 { margin: 0; font-size: 18px; font-weight: 900; letter-spacing: -0.03em; text-transform: uppercase; }
+  .index-head h2 span { color: var(--accent); }
+  .index-head .total { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.12em; color: var(--muted); }
+
+  .table { border-top: 2px solid var(--line); }
+  .tr {
+    display: grid; grid-template-columns: 54px 86px minmax(0, 1.05fr) minmax(0, 1.45fr) 102px;
+    column-gap: 18px; align-items: start;
+    padding: 18px 12px; border-bottom: 1px solid var(--line-soft);
+    transition: background .16s ease, color .16s ease;
+  }
+  .tr.th {
+    padding: 9px 12px; border-bottom: 1px solid var(--line);
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
+  }
+  .tr.data:hover { background: var(--ink); color: #fff; }
+  .tr.data:hover .cat { color: var(--accent); }
+  .tr.data:hover .excerpt { color: rgba(255,255,255,.72); }
+  .tr.data:hover .num, .tr.data:hover time { color: rgba(255,255,255,.6); }
+  .tr.data:hover .title { color: #fff; }
+  .tr.data:hover .tagsline span { color: rgba(255,255,255,.55); }
+  .num { font-family: var(--mono); font-size: 11px; color: var(--muted); padding-top: 5px; letter-spacing: 0.04em; }
+  .cat { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; padding-top: 6px; font-weight: 500; color: var(--ink); }
+  .title { margin: 0 0 6px; font-size: clamp(19px, 1.9vw, 23px); font-weight: 800; letter-spacing: -0.025em; line-height: 1.3; }
+  .excerpt { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .tagsline { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 10px; font-family: var(--mono); font-size: 10px; color: var(--muted); }
+  time { font-family: var(--mono); font-size: 11px; color: var(--muted); padding-top: 6px; }
+
+  .pagination { display: flex; align-items: center; justify-content: space-between; padding: 26px 0 4px; }
+  .page-btns { display: flex; gap: 0; }
+  .page-btn {
+    min-width: 38px; height: 38px; display: inline-grid; place-items: center; padding: 0 10px;
+    border: 1px solid var(--line); margin-left: -1px;
+    background: #fff; font-family: var(--mono); font-size: 11.5px; color: var(--ink);
+    cursor: pointer; transition: .12s ease;
+  }
+  .page-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .page-btn.cur { background: var(--ink); color: #fff; }
+  .page-note { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.12em; color: var(--muted); }
+
+  footer { background: var(--ink); color: #fff; margin-top: 30px; }
+  .footer-in { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 28px 0 92px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; color: rgba(255,255,255,.68); }
+  .footer-in .sq { display: inline-block; width: 10px; height: 10px; background: var(--accent); margin-right: 8px; }
+
+  .dock {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 4px; padding: 5px;
+    background: var(--ink); color: #fff; border-radius: 0;
+    box-shadow: 0 10px 30px rgba(0,0,0,.28);
+    font-size: 12px; z-index: 99;
+  }
+  .dock a { padding: 6px 13px; color: rgba(255,255,255,.66); white-space: nowrap; }
+  .dock a:hover { color: #fff; }
+  .dock a.cur { background: var(--accent); color: #fff; font-weight: 700; }
+  .dock .sep { width: 1px; height: 14px; background: rgba(255,255,255,.2); margin: 0 2px; }
+
+  @media (max-width: 1060px) {
+    .hero-side { display: none; }
+    .hero-copy { grid-column: 1 / -1; }
+    .guides i:nth-child(n+9) { display: none; }
+    .guides { grid-template-columns: repeat(8, 1fr); }
+    .tr { grid-template-columns: 46px 76px minmax(0, 1fr) minmax(0, 1fr); }
+    .tr > :nth-child(5) { display: none; }
+  }
+  @media (max-width: 820px) {
+    .nav { display: none; }
+    .header-search { display: none; }
+    .header-inner { gap: 10px; }
+    .brand { white-space: nowrap; }
+    .brand-sub { display: none; }
+    .brand-word { font-size: 17px; }
+    .auth { margin-left: auto; white-space: nowrap; gap: 4px; }
+    .auth a { padding: 6px 10px; }
+    .stats-strip { grid-template-columns: repeat(2, 1fr); }
+    .stat-cell:nth-child(2) { border-right: 0; }
+    .stat-cell:nth-child(n+3) { border-top: 1px solid var(--line-soft); }
+    .tr.th { display: none; }
+    .tr { grid-template-columns: 38px minmax(0, 1fr); row-gap: 4px; }
+    .tr > :nth-child(2), .tr > :nth-child(4), .tr > :nth-child(5) { display: none; }
+    .excerpt { display: block; grid-column: 2; }
+    .tr .excerpt { -webkit-line-clamp: 2; display: -webkit-box; }
+    .dock { max-width: calc(100% - 16px); overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#">
+      <span class="brand-mark">N</span>
+      <span class="brand-word">NOTE<em>—</em>UP</span>
+      <span class="brand-sub">笔记发布站</span>
+    </a>
+    <nav class="nav">
+      <a class="active" href="#"><sup>01</sup>首页</a>
+      <a href="#"><sup>02</sup>搜索</a>
+      <a href="#"><sup>03</sup>管理</a>
+    </nav>
+    <form class="header-search" onsubmit="return false">
+      <input type="search" placeholder="搜索笔记…" aria-label="搜索笔记" />
+      <button type="submit">GO</button>
+    </form>
+    <div class="auth">
+      <a class="text" href="#">登录</a>
+      <a class="solid" href="#">注册</a>
+    </div>
+  </div>
+</header>
+
+<div class="hero-wrap">
+  <div class="wrap" style="position: relative;">
+    <div class="guides" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <main class="hero">
+      <div class="hero-kicker">
+        <span><strong><em></em>OBSIDIAN → WEB</strong>&nbsp;&nbsp;/&nbsp;&nbsp;VOL. 04 — 2026</span>
+        <span>公开笔记索引 · NO. 01—15</span>
+      </div>
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <h1>把本地笔记，<br />变成可以<span class="hl">慢慢读</span>的网站</h1>
+          <p class="hero-lede">双链、标签、Callout、公式与图表都在这里保留下来。源文件仍然属于你的 Vault。</p>
+          <form class="search-row" onsubmit="return false">
+            <input type="search" placeholder="搜索标题或正文…" aria-label="搜索" />
+            <button type="submit">搜索 →</button>
+          </form>
+        </div>
+        <aside class="hero-side">
+          <div class="swatch"><span>FF3D00</span></div>
+          <p><strong>128</strong> 篇公开笔记，<strong>12</strong> 个分类，<strong>64</strong> 个标签。<br />每周增量同步，持续生长中。</p>
+        </aside>
+      </div>
+
+      <div class="stats-strip" aria-label="站点概览">
+        <div class="stat-cell accent">
+          <div class="num">128<small>篇</small></div>
+          <div class="cap">公开笔记 / NOTES</div>
+        </div>
+        <div class="stat-cell">
+          <div class="num">12<small>类</small></div>
+          <div class="cap">分类 / CATEGORIES</div>
+        </div>
+        <div class="stat-cell">
+          <div class="num">64<small>个</small></div>
+          <div class="cap">标签 / TAGS</div>
+        </div>
+        <div class="stat-cell">
+          <div class="num">2<small>min</small></div>
+          <div class="cap">上次同步 / SYNCED</div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="wrap">
+  <section class="filters" aria-label="筛选">
+    <div class="filter-line">
+      <span class="filter-cap">分类 / CAT</span>
+      <button class="cat-btn active" type="button"><sup>00</sup>全部</button>
+      <button class="cat-btn" type="button"><sup>01</sup>入门</button>
+      <button class="cat-btn" type="button"><sup>02</sup>前端</button>
+      <button class="cat-btn" type="button"><sup>03</sup>后端</button>
+      <button class="cat-btn" type="button"><sup>04</sup>指南</button>
+      <button class="cat-btn" type="button"><sup>05</sup>示例</button>
+      <button class="cat-btn" type="button"><sup>06</sup>生活</button>
+    </div>
+    <div class="filter-line">
+      <span class="filter-cap">标签 / TAG</span>
+      <button class="tag-btn active" type="button">全部</button>
+      <button class="tag-btn" type="button">#obsidian 12</button>
+      <button class="tag-btn" type="button">#markdown 9</button>
+      <button class="tag-btn" type="button">#java 8</button>
+      <button class="tag-btn" type="button">#katex 5</button>
+      <button class="tag-btn" type="button">#咖啡 4</button>
+      <button class="tag-btn" type="button">#渲染 3</button>
+      <button class="tag-btn" type="button">#索引 3</button>
+    </div>
+  </section>
+
+  <section class="index-section">
+    <div class="index-head">
+      <h2>最近更新 <span>/</span> INDEX</h2>
+      <span class="total">共 128 篇 · 第 1 / 15 页</span>
+    </div>
+
+    <div class="table" role="table" aria-label="笔记列表">
+      <div class="tr th" role="row">
+        <span>编号</span><span>分类</span><span>标题</span><span>摘要</span><span>更新</span>
+      </div>
+
+      <article class="tr data">
+        <span class="num">01</span>
+        <span class="cat">前端</span>
+        <div>
+          <h3 class="title"><a href="#">Markdown 渲染管线</a></h3>
+          <div class="tagsline"><span>#markdown</span><span>#flexmark</span><span>#katex</span></div>
+        </div>
+        <p class="excerpt">从 Obsidian 方言到 HTML，记录 wikilink、Callout、KaTeX 与 Mermaid 在服务端的转换流程与边界情况。</p>
+        <time>2026-10-27</time>
+      </article>
+
+      <article class="tr data">
+        <span class="num">02</span>
+        <span class="cat">后端</span>
+        <div>
+          <h3 class="title"><a href="#">索引器设计</a></h3>
+          <div class="tagsline"><span>#java</span><span>#spring-boot</span><span>#索引</span></div>
+        </div>
+        <p class="excerpt">增量扫描 Vault、解析 Frontmatter、维护双向链接索引与全文检索的全部细节。</p>
+        <time>2026-10-22</time>
+      </article>
+
+      <article class="tr data">
+        <span class="num">03</span>
+        <span class="cat">指南</span>
+        <div>
+          <h3 class="title"><a href="#">Obsidian 方言指南</a></h3>
+          <div class="tagsline"><span>#obsidian</span><span>#转换</span><span>#markdown</span></div>
+        </div>
+        <p class="excerpt">收录 Note-Up 支持的 Obsidian 语法：双链、嵌入、Callout、标签与 Frontmatter 约定。</p>
+        <time>2026-10-18</time>
+      </article>
+
+      <article class="tr data">
+        <span class="num">04</span>
+        <span class="cat">入门</span>
+        <div>
+          <h3 class="title"><a href="#">欢迎来到 Note-Up</a></h3>
+          <div class="tagsline"><span>#指南</span><span>#obsidian</span></div>
+        </div>
+        <p class="excerpt">五分钟了解如何把你的 Vault 变成公开站点，以及发布前需要检查的事项。</p>
+        <time>2026-10-08</time>
+      </article>
+
+      <article class="tr data">
+        <span class="num">05</span>
+        <span class="cat">生活</span>
+        <div>
+          <h3 class="title"><a href="#">手冲咖啡笔记</a></h3>
+          <div class="tagsline"><span>#咖啡</span><span>#生活</span><span>#手冲</span></div>
+        </div>
+        <p class="excerpt">水温 92°C，粉水比 1:15，两段式注水。记录最近折腾的几支豆子与器具。</p>
+        <time>2026-10-03</time>
+      </article>
+
+      <article class="tr data">
+        <span class="num">06</span>
+        <span class="cat">示例</span>
+        <div>
+          <h3 class="title"><a href="#">数学公式示例</a></h3>
+          <div class="tagsline"><span>#数学</span><span>#katex</span></div>
+        </div>
+        <p class="excerpt">行内公式、块级公式与多行对齐环境在 Markdown 中的写法，以及转义注意点。</p>
+        <time>2026-10-01</time>
+      </article>
+    </div>
+
+    <nav class="pagination" aria-label="分页">
+      <span class="page-note">← PREV</span>
+      <div class="page-btns">
+        <span class="page-btn cur">01</span>
+        <span class="page-btn">02</span>
+        <span class="page-btn">03</span>
+        <span class="page-btn">…</span>
+        <span class="page-btn">15</span>
+      </div>
+      <span class="page-note">NEXT →</span>
+    </nav>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap footer-in">
+    <span><i class="sq"></i>NOTE—UP / 笔记发布站</span>
+    <span>OBSIDIAN → WEB · SOURCE FILES BELONG TO YOUR VAULT</span>
+  </div>
+</footer>
+
+<nav class="dock" aria-label="方案切换">
+  <a href="index.html">总览</a>
+  <span class="sep"></span>
+  <a href="a-editorial.html">A 纸本编辑部</a>
+  <a href="b-atelier.html">B 深夜工作室</a>
+  <a class="cur" href="c-swiss.html">C 瑞士网格</a>
+  <a href="d-garden.html">D 数字花园</a>
+</nav>
+
+</body>
+</html>

@@ -92,11 +92,15 @@ async function enhance() {
         theme: 'base',
         // strict 模式过滤脚本与事件，降低不可信 Markdown 的 XSS 风险
         securityLevel: 'strict',
-        fontFamily: 'system-ui, sans-serif',
+        fontFamily: 'Inter, "Noto Sans SC", system-ui, sans-serif',
         themeVariables: {
-          primaryColor: '#eef2ff',
-          primaryBorderColor: '#6366f1',
-          lineColor: '#64748b'
+          // 图表始终绘制在浅色画布上，暗色/浅色阅读主题下都保持清晰可读
+          primaryColor: '#eef4e4',
+          primaryTextColor: '#1c1d20',
+          primaryBorderColor: '#5c7a1c',
+          lineColor: '#7c828c',
+          secondaryColor: '#f4f1e8',
+          tertiaryColor: '#f7f6f2'
         }
       })
       for (const code of mermaidNodes) {

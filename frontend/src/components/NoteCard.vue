@@ -25,16 +25,19 @@ defineProps({
       <h3>{{ note.title }}</h3>
       <p class="note-card-excerpt">{{ note.excerpt || '暂无摘要' }}</p>
     </RouterLink>
-    <!-- 标签行：超出 4 个截断，避免破坏卡片高度一致性 -->
-    <div v-if="note.tags?.length" class="tag-row">
-      <RouterLink
-        v-for="tag in note.tags.slice(0, 4)"
-        :key="tag"
-        class="tag"
-        :to="tagUrl(tag)"
-      >
-        #{{ tag }}
-      </RouterLink>
+    <!-- 底部：标签行最多展示 4 个，右侧箭头作为整卡跳转的视觉提示 -->
+    <div class="note-card-bottom">
+      <div v-if="note.tags?.length" class="tag-row">
+        <RouterLink
+          v-for="tag in note.tags.slice(0, 4)"
+          :key="tag"
+          class="tag"
+          :to="tagUrl(tag)"
+        >
+          #{{ tag }}
+        </RouterLink>
+      </div>
+      <span class="card-arrow" aria-hidden="true">→</span>
     </div>
   </article>
 </template>

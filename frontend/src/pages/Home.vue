@@ -109,32 +109,52 @@ watch(() => route.query, loadNotes, { deep: true })
 
 <template>
   <div class="page home-page">
-    <!-- 首屏介绍区：搜索框提交后跳转到搜索页 -->
+    <!-- 首屏介绍区：左侧标题与搜索，右侧 Bento 概览 -->
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow">Obsidian → Web</p>
-        <h1>把本地笔记，变成可以慢慢读的网站</h1>
+        <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>OBSIDIAN → WEB</p>
+        <h1>把本地笔记，<br />变成可以<span class="hl">慢慢读</span>的网站</h1>
         <p class="hero-text">
           双链、标签、Callout、公式与图表都在这里保留下来。源文件仍然属于你的 Vault。
         </p>
         <form class="hero-search" @submit.prevent="submitSearch">
+          <svg class="hero-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
           <input v-model="keyword" type="search" placeholder="搜索标题或正文…" aria-label="搜索" />
           <button class="btn btn-primary" type="submit">搜索</button>
         </form>
+        <div class="hero-foot" aria-hidden="true">
+          <span>双向链接</span><span>Callout</span><span>KaTeX</span><span>Mermaid</span><span>全文检索</span>
+        </div>
       </div>
-      <!-- 概览统计：笔记总数会随筛选条件变化 -->
-      <div class="hero-stats">
-        <div class="stat-card">
-          <strong>{{ total }}</strong>
-          <span>{{ hasFilter ? '筛选结果' : '篇公开笔记' }}</span>
+
+      <!-- Bento 概览：大格展示笔记总数（随筛选变化），小格展示分类与标签 -->
+      <div class="hero-bento">
+        <div class="tile tile-big">
+          <span class="tile-label">公开笔记 / PUBLISHED NOTES</span>
+          <div class="tile-big-row">
+            <strong class="tile-num">{{ total }}<small>篇</small></strong>
+            <span class="tile-badge">{{ hasFilter ? '筛选结果' : '持续生长' }}</span>
+          </div>
+          <div class="bars" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i>
+            <i></i><i></i><i></i><i></i><i></i><i class="dim"></i>
+          </div>
         </div>
-        <div class="stat-card">
-          <strong>{{ categories.length }}</strong>
-          <span>个分类</span>
+        <div class="tile tile-sm">
+          <span class="tile-label">分类</span>
+          <strong class="tile-num">{{ categories.length }}<small>个</small></strong>
         </div>
-        <div class="stat-card">
-          <strong>{{ tags.length }}</strong>
-          <span>个标签</span>
+        <div class="tile tile-sm">
+          <span class="tile-label">标签</span>
+          <strong class="tile-num">{{ tags.length }}<small>个</small></strong>
+        </div>
+        <div class="tile tile-status">
+          <span class="pulse" aria-hidden="true"></span>
+          Vault 已连接 · 增量索引运行中
+          <code>live</code>
         </div>
       </div>
     </section>

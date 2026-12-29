@@ -5,6 +5,7 @@
  */
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
+import { setReadingRoute } from '../utils/theme'
 
 // 使用 History 模式，URL 不含 #，需服务端配置 fallback 到 index.html
 const routes = [
@@ -110,6 +111,9 @@ router.beforeEach(async (to) => {
 })
 
 router.afterEach((to) => {
+  // 仅笔记详情页属于阅读场景，可按用户偏好启用浅色阅读主题
+  setReadingRoute(to.name === 'note')
+
   // 路由名到页面标题的映射；详情页未在此表中，单独兜底为“阅读”
   const titles = {
     home: '笔记',

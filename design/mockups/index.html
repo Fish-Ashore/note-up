@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Note-Up · 四套视觉方案总览</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;700;900&family=Noto+Sans+SC:wght@400;500;700&family=Inter:wght@500;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f6f5f1;
+    --ink: #151614;
+    --muted: #68695f;
+    --line: #dddcd4;
+    --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+    --sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.75; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
+
+  header { border-bottom: 1px solid var(--line); }
+  .head-in { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.02em; }
+  .brand i { width: 26px; height: 26px; border-radius: 8px; background: var(--ink); color: #fff; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 13px; }
+  .head-in .meta { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; }
+
+  .hero { padding: 58px 0 40px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: 48px; align-items: end; }
+  .kicker { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.16em; color: var(--muted); text-transform: uppercase; margin: 0 0 14px; }
+  .hero h1 { margin: 0 0 18px; font-family: var(--serif); font-weight: 700; font-size: clamp(32px, 4.4vw, 54px); line-height: 1.2; letter-spacing: -0.035em; }
+  .hero p { margin: 0; color: var(--muted); max-width: 560px; }
+  .hero .diag { border-left: 2px solid var(--ink); padding-left: 18px; font-size: 13.5px; color: var(--muted); }
+  .hero .diag strong { color: var(--ink); font-weight: 600; }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; padding: 8px 0 30px; }
+  .card { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); overflow: hidden; transition: transform .2s ease, box-shadow .2s ease; }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 18px 44px rgba(21,22,20,.10); }
+
+  /* previews */
+  .prev { height: 236px; padding: 24px 26px; position: relative; overflow: hidden; }
+  .prev .p-kick { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.16em; text-transform: uppercase; margin-bottom: 12px; }
+  .prev .p-h { font-size: 30px; line-height: 1.16; letter-spacing: -0.03em; margin: 0 0 16px; }
+  .prev .p-line { height: 1px; margin: 14px 0; }
+  .prev .p-row { display: flex; gap: 10px; align-items: center; font-size: 11px; }
+  .prev .p-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .prev .p-chips span { padding: 3px 9px; font-size: 10px; }
+  .prev .p-bar { display: flex; height: 5px; width: 92px; margin-top: 16px; }
+  .prev .p-bar i { flex: 1; }
+  .prev .p-num { position: absolute; right: 22px; top: 16px; font-size: 46px; font-weight: 900; letter-spacing: -0.05em; opacity: .85; }
+
+  .prev-a { background: #f4efe4; color: #1b1917; }
+  .prev-a .p-kick { color: #b4452e; }
+  .prev-a .p-h { font-family: var(--serif); font-weight: 700; }
+  .prev-a .p-line { background: #d8cebc; }
+  .prev-a .p-chips span { border: 1px solid #d8cebc; color: #4a453d; }
+  .prev-a .p-num { font-family: var(--serif); font-weight: 400; color: transparent; -webkit-text-stroke: 1px #b9ad98; opacity: 1; }
+  .prev-a .p-bar i:nth-child(1) { background: #f4efe4; }
+  .prev-a .p-bar i:nth-child(2) { background: #1b1917; }
+  .prev-a .p-bar i:nth-child(3) { background: #b4452e; }
+  .prev-a .p-bar i:nth-child(4) { background: #2f4f45; }
+
+  .prev-b { background: #08090a; color: #ededef; }
+  .prev-b::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px); background-size: 34px 34px; -webkit-mask-image: radial-gradient(ellipse 90% 90% at 60% 0%, #000, transparent 80%); mask-image: radial-gradient(ellipse 90% 90% at 60% 0%, #000, transparent 80%); }
+  .prev-b > * { position: relative; }
+  .prev-b .p-kick { color: #c8f169; }
+  .prev-b .p-h { font-family: "Inter", var(--sans); font-weight: 800; background: linear-gradient(180deg, #fff 30%, #a9abb2); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .prev-b .p-line { background: rgba(255,255,255,.12); }
+  .prev-b .p-chips span { border: 1px solid rgba(200,241,105,.4); color: #c8f169; }
+  .prev-b .p-num { font-family: "Inter", sans-serif; color: #c8f169; }
+  .prev-b .p-bar i:nth-child(1) { background: #c8f169; }
+  .prev-b .p-bar i:nth-child(2) { background: #17181b; }
+  .prev-b .p-bar i:nth-child(3) { background: #9a9ca3; }
+  .prev-b .p-bar i:nth-child(4) { background: #2a2b2f; }
+
+  .prev-c { background: #fff; color: #0a0a0a; }
+  .prev-c::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0, transparent calc((100% - 24px) / 6 * 1 - 1px), #ecece8 calc((100% - 24px) / 6 * 1 - 1px), #ecece8 calc((100% - 24px) / 6 * 1)); }
+  .prev-c > * { position: relative; }
+  .prev-c .p-kick { color: #5a5a5a; }
+  .prev-c .p-h { font-family: "Inter", "Noto Sans SC", sans-serif; font-weight: 900; letter-spacing: -0.045em; font-size: 29px; }
+  .prev-c .p-h em { font-style: normal; background: #ff3d00; color: #fff; padding: 0 3px; }
+  .prev-c .p-line { background: #0a0a0a; }
+  .prev-c .p-chips span { background: #0a0a0a; color: #fff; }
+  .prev-c .p-chips span:first-child { background: #ff3d00; }
+  .prev-c .p-num { font-family: "Inter", sans-serif; color: #ff3d00; }
+  .prev-c .p-bar i:nth-child(1) { background: #fff; }
+  .prev-c .p-bar i:nth-child(2) { background: #0a0a0a; }
+  .prev-c .p-bar i:nth-child(3) { background: #ff3d00; }
+  .prev-c .p-bar i:nth-child(4) { background: #d8d8d2; }
+
+  .prev-d { background: #faf7ef; color: #23281f; }
+  .prev-d::before { content: ""; position: absolute; width: 220px; height: 220px; right: -60px; top: -80px; border-radius: 50%; background: radial-gradient(closest-side, rgba(88,121,92,.22), transparent 75%); }
+  .prev-d > * { position: relative; }
+  .prev-d .p-kick { color: #c06a45; }
+  .prev-d .p-h { font-family: var(--serif); font-weight: 700; }
+  .prev-d .p-line { background: #e4decf; }
+  .prev-d .p-chips span { background: #e8efe4; color: #3f5d45; }
+  .prev-d .p-num { font-family: var(--serif); color: #3f5d45; }
+  .prev-d .p-bar i:nth-child(1) { background: #faf7ef; }
+  .prev-d .p-bar i:nth-child(2) { background: #3f5d45; }
+  .prev-d .p-bar i:nth-child(3) { background: #c06a45; }
+  .prev-d .p-bar i:nth-child(4) { background: #e4decf; }
+
+  .card-body { display: flex; flex-direction: column; gap: 10px; padding: 20px 24px 22px; border-top: 1px solid var(--line); flex: 1; }
+  .card-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .card-title h2 { margin: 0; font-family: var(--serif); font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+  .card-title .tag { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; color: var(--muted); }
+  .card-body p { margin: 0; color: var(--muted); font-size: 13.5px; }
+  .traits { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+  .traits span { padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 11px; color: var(--muted); }
+  .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; padding-top: 12px; }
+  .card-foot .score { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
+  .go { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 600; border-radius: 999px; }
+  .go:hover { background: #000; }
+
+  footer { border-top: 1px solid var(--line); padding: 24px 0 40px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--muted); }
+  footer code { font-family: var(--mono); font-size: 11px; }
+
+  @media (max-width: 860px) {
+    .hero { grid-template-columns: 1fr; gap: 26px; padding-top: 38px; }
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap head-in">
+    <a class="brand" href="#"><i>N</i>Note-Up 视觉提案</a>
+    <span class="meta">4 directions · 2026</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <p class="kicker">UI Redesign / Design Proposals</p>
+      <h1>四套更有层次感的方向，<br />同一个 Note-Up。</h1>
+      <p>基于对现有界面的诊断与 2026 设计趋势参考整理。每套方案都做了可点击的首页 mockup，内容与真实站点一致，方便直接对比气质与信息层级。</p>
+    </div>
+    <div class="diag">
+      <strong>当前问题一句话：</strong>所有区块都用同一种「白底 + 圆角 + 灰边 + 柔阴影」说话，字阶跨度不足、强调色是模板化的靛蓝，导致页面没有主次和记忆点。四套方案分别从<strong>排版、暗色材质、网格、叙事结构</strong>四个方向拉开层次。
+    </div>
+  </section>
+
+  <section class="grid">
+    <article class="card">
+      <a class="prev prev-a" href="a-editorial.html">
+        <span class="p-num">01</span>
+        <div class="p-kick">VOL. 04 — 2026 秋</div>
+        <h3 class="p-h">把本地笔记，变成<br />可以慢慢读的网站</h3>
+        <div class="p-line"></div>
+        <div class="p-row p-chips"><span># 前端</span><span># 后端</span><span># 指南</span></div>
+        <div class="p-bar"><i></i><i></i><i></i><i></i></div>
+      </a>
+      <div class="card-body">
+        <div class="card-title"><h2>A · 纸本编辑部</h2><span class="tag">EDITORIAL PAPER</span></div>
+        <p>暖纸底、思源宋体大标题、朱砂红点睛、发丝线与编号目录。去掉卡片，用杂志的节奏组织内容。</p>
+        <div class="traits"><span>暖纸 #F4EFE4</span><span>朱砂 #B4452E</span><span>宋体标题</span><span>零阴影</span></div>
+        <div class="card-foot"><span class="score">改动量 小-中 · 阅读体验 ★★★★★</span><a class="go" href="a-editorial.html">查看 Mockup →</a></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="prev prev-b" href="b-atelier.html">
+        <span class="p-num">01</span>
+        <div class="p-kick">● OBSIDIAN → WEB</div>
+        <h3 class="p-h">把本地笔记，变成<br />可以慢慢读的网站</h3>
+        <div class="p-line"></div>
+        <div class="p-row p-chips"><span>前端</span><span>#markdown</span><span>#katex</span></div>
+        <div class="p-bar"><i></i><i></i><i></i><i></i></div>
+      </a>
+      <div class="card-body">
+        <div class="card-title"><h2>B · 深夜工作室</h2><span class="tag">DARK ATELIER</span></div>
+        <p>暖调近黑、单一酸橙强调色、等宽元信息、顶部高光与悬浮胶囊导航，Bento 只用来突出核心统计。</p>
+        <div class="traits"><span>近黑 #08090A</span><span>酸橙 #C8F169</span><span>悬浮导航</span><span>Bento 概览</span></div>
+        <div class="card-foot"><span class="score">改动量 中 · 长文需浅色阅读模式</span><a class="go" href="b-atelier.html">查看 Mockup →</a></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="prev prev-c" href="c-swiss.html">
+        <span class="p-num">01</span>
+        <div class="p-kick">OBSIDIAN → WEB / VOL. 04</div>
+        <h3 class="p-h">把本地笔记，变成<br />可以<em>慢慢读</em>的网站</h3>
+        <div class="p-line"></div>
+        <div class="p-row p-chips"><span>01 首页</span><span>02 搜索</span><span>03 管理</span></div>
+        <div class="p-bar"><i></i><i></i><i></i><i></i></div>
+      </a>
+      <div class="card-body">
+        <div class="card-title"><h2>C · 瑞士网格</h2><span class="tag">SWISS GRID</span></div>
+        <p>纯白纯黑、信号橙、零圆角、可见 12 栏网格与 84px 超粗标题；笔记列表变成索引表格，悬停整行反色。</p>
+        <div class="traits"><span>纯白 #FFFFFF</span><span>信号橙 #FF3D00</span><span>直角 0px</span><span>表格索引</span></div>
+        <div class="card-foot"><span class="score">改动量 中 · 辨识度 ★★★★★</span><a class="go" href="c-swiss.html">查看 Mockup →</a></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <a class="prev prev-d" href="d-garden.html">
+        <span class="p-num">01</span>
+        <div class="p-kick">● 最近生长 / GROWING NOW</div>
+        <h3 class="p-h">最近生长的笔记</h3>
+        <div class="p-line"></div>
+        <div class="p-row p-chips"><span>精选 · 浇灌</span><span>#obsidian</span><span>#markdown</span></div>
+        <div class="p-bar"><i></i><i></i><i></i><i></i></div>
+      </a>
+      <div class="card-body">
+        <div class="card-title"><h2>D · 数字花园</h2><span class="tag">DIGITAL GARDEN</span></div>
+        <p>奶油底配苔绿与陶土，常驻侧栏 + 知识图谱小卡 + 时间线生长流，把「Obsidian → Web」讲成一个园子。</p>
+        <div class="traits"><span>奶油 #FAF7EF</span><span>苔绿 #3F5D45</span><span>陶土 #C06A45</span><span>时间线</span></div>
+        <div class="card-foot"><span class="score">改动量 中 · 产品契合度最高</span><a class="go" href="d-garden.html">查看 Mockup →</a></div>
+      </div>
+    </article>
+  </section>
+</main>
+
+<footer class="wrap">
+  <span>详细分析、设计令牌、参考链接与实施建议见 <code>design/PROPOSALS.md</code></span>
+  <span>Note-Up · Design Proposals</span>
+</footer>
+
+</body>
+</html>
