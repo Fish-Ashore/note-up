@@ -10,9 +10,15 @@ import { onMounted, ref } from 'vue'
 import { api } from '../../api/client'
 import { formatDateTime } from '../../utils/format'
 import { useAuthStore } from '../../stores/auth'
+import GardenSelect from '../../components/GardenSelect.vue'
 
 // 用于标记“当前登录”用户，防止误操作自己的账号时缺少提示。
 const auth = useAuthStore()
+// 角色选项：与后端枚举保持一致
+const roleOptions = [
+  { value: 'GUEST', label: 'GUEST' },
+  { value: 'ADMIN', label: 'ADMIN' }
+]
 const users = ref([])
 const loading = ref(true)
 const error = ref('')
@@ -56,8 +62,7 @@ async function update(user, patch) {
 }
 
 // 角色下拉框变更：仅在值确实变化时提交，避免无意义请求。
-function changeRole(user, event) {
-  const role = event.target.value
+function changeRole(user, role) {
   if (role !== user.role) {
     update(user, { role })
   }
@@ -109,15 +114,13 @@ onMounted(load)
             </td>
             <td>
               <!-- 角色变更通过 change 事件提交，提交期间禁用下拉框 -->
-              <select
-                class="select"
-                :value="user.role"
+              <GardenSelect
+                :model-value="user.role"
+                :options="roleOptions"
                 :disabled="busyId === user.id"
+                label="用户角色"
                 @change="changeRole(user, $event)"
-              >
-                <option value="GUEST">GUEST</option>
-                <option value="ADMIN">ADMIN</option>
-              </select>
+              />
             </td>
             <td>
               <span class="status" :class="user.enabled ? 'status-approved' : 'status-rejected'">

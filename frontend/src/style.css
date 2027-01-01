@@ -50,6 +50,10 @@
   --radius-md: 14px;
   --radius-sm: 10px;
 
+  /* 版心宽度：大屏下给内容更多横向空间，两侧留白随视口自适应 */
+  --container: 1320px;
+  --gutter: 64px;
+
   --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", serif;
   --font: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui,
     -apple-system, "Segoe UI", sans-serif;
@@ -122,7 +126,7 @@ h4 {
 
 /* ---------- 布局骨架 ---------- */
 .container {
-  width: min(1160px, calc(100% - 48px));
+  width: min(var(--container), calc(100% - var(--gutter)));
   margin: 0 auto;
 }
 
@@ -146,9 +150,29 @@ h4 {
 }
 
 .page {
-  width: min(1160px, calc(100% - 48px));
+  width: min(var(--container), calc(100% - var(--gutter)));
   margin: 0 auto;
   padding: 34px 0 24px;
+}
+
+/* ---------- 页面切换过渡（配合 App.vue / AdminLayout.vue 的 <Transition name="page">） ---------- */
+.page-enter-active {
+  transition: opacity 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.page-leave-active {
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.page-enter-from {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+}
+
+.page-leave-to {
+  opacity: 0;
+  transform: translate3d(0, -5px, 0);
 }
 
 /* ---------- 通用工具类 ---------- */
@@ -256,18 +280,16 @@ h4 {
   padding: 6px 0;
   color: var(--text-2);
   font-size: 14px;
+  font-weight: 600;
+  transition: color 0.18s ease;
 }
 
 .nav-links a:hover {
   color: var(--moss);
 }
 
-.nav-links a.router-link-active {
-  color: var(--moss);
-  font-weight: 700;
-}
-
-.nav-links a.router-link-active::after {
+/* 底部下划线用缩放动画滑入，切换导航项时不再生硬闪现 */
+.nav-links a::after {
   content: "";
   position: absolute;
   left: 0;
@@ -276,6 +298,17 @@ h4 {
   height: 2px;
   border-radius: 2px;
   background: var(--moss);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-links a.router-link-active {
+  color: var(--moss);
+}
+
+.nav-links a.router-link-active::after {
+  transform: scaleX(1);
 }
 
 .nav-search {
@@ -428,8 +461,8 @@ h4 {
 /* ---------- Home：侧栏 + 主栏 ---------- */
 .home-layout {
   display: grid;
-  grid-template-columns: 282px minmax(0, 1fr);
-  gap: 46px;
+  grid-template-columns: 292px minmax(0, 1fr);
+  gap: 48px;
   align-items: start;
   padding-bottom: 14px;
 }
@@ -1214,7 +1247,7 @@ h4 {
 
 /* ---------- Note detail（阅读页） ---------- */
 .note-page {
-  max-width: 900px;
+  max-width: 960px;
 }
 
 .note-topbar {
@@ -2112,7 +2145,7 @@ h4 {
 .admin-shell {
   display: grid;
   grid-template-columns: 230px minmax(0, 1fr);
-  width: min(1280px, calc(100% - 32px));
+  width: min(1360px, calc(100% - 40px));
   margin: 26px auto;
   gap: 20px;
 }
@@ -2487,20 +2520,149 @@ h4 {
   margin-left: 6px;
 }
 
-.select {
+/* 主题化下拉选择（GardenSelect）：替代浏览器原生 select 弹层 */
+.garden-select {
+  position: relative;
+  display: inline-block;
+  min-width: 112px;
+}
+
+.garden-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
   height: 34px;
-  padding: 0 9px;
+  padding: 0 9px 0 12px;
   border: 1px solid var(--line);
   border-radius: 9px;
   background: var(--surface);
   color: var(--ink);
   font: inherit;
   font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 1px 0 rgba(63, 93, 69, 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
-.select:focus {
-  border-color: var(--moss-2);
+.garden-select-trigger:hover:not(:disabled) {
+  border-color: #cdd9c8;
+  background: #fffefb;
+}
+
+.garden-select-trigger:focus-visible,
+.garden-select.is-open .garden-select-trigger {
   outline: none;
+  border-color: var(--moss-2);
+  background: #fffefb;
+  box-shadow: 0 0 0 3px rgba(88, 121, 92, 0.14);
+}
+
+.garden-select-value {
+  overflow: hidden;
+  padding-right: 2px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.garden-select-chevron {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.18s ease, color 0.15s ease;
+}
+
+.garden-select.is-open .garden-select-chevron {
+  color: var(--moss);
+  transform: rotate(180deg);
+}
+
+.garden-select-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  min-width: 100%;
+  max-height: 220px;
+  margin: 0;
+  padding: 5px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 14px 32px rgba(63, 93, 69, 0.16), 0 2px 6px rgba(63, 93, 69, 0.06);
+  transform-origin: top left;
+}
+
+.garden-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 7px 9px 7px 10px;
+  border-radius: 8px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.garden-select-option:hover,
+.garden-select-option.active {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.garden-select-option.selected {
+  color: var(--moss);
+  font-weight: 700;
+}
+
+.garden-select-option.selected.active {
+  background: var(--moss-soft);
+}
+
+.garden-select-option svg {
+  flex: none;
+  color: var(--moss);
+}
+
+.garden-select.is-disabled .garden-select-trigger {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* 弹出层过渡动效 */
+.garden-pop-enter-active,
+.garden-pop-leave-active {
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.garden-pop-enter-from,
+.garden-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .garden-pop-enter-active,
+  .garden-pop-leave-active,
+  .garden-select-chevron,
+  .page-enter-active,
+  .page-leave-active,
+  .nav-links a::after {
+    transition: none;
+  }
+
+  .page-enter-from,
+  .page-leave-to {
+    transform: none;
+  }
 }
 
 /* ---------- 响应式 ---------- */

@@ -50,9 +50,13 @@ const links = [
         <RouterLink class="link-button" to="/">← 返回站点</RouterLink>
       </div>
     </aside>
-    <!-- 右侧内容区：渲染当前管理子路由页面 -->
+    <!-- 右侧内容区：渲染当前管理子路由页面，切换时只对内容区做过渡 -->
     <section class="admin-content">
-      <RouterView />
+      <RouterView v-slot="{ Component, route }">
+        <Transition name="page" mode="out-in">
+          <component :is="Component" :key="route.path" />
+        </Transition>
+      </RouterView>
     </section>
   </div>
 </template>
