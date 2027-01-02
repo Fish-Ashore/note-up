@@ -12,6 +12,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api, queryString } from '../api/client'
+import GraphCanvas from '../components/GraphCanvas.vue'
 import Pagination from '../components/Pagination.vue'
 import { formatDate, tagUrl } from '../utils/format'
 
@@ -25,6 +26,10 @@ const loading = ref(true)
 const error = ref('')
 const categories = ref([])
 const tags = ref([])
+// 侧栏迷你知识图谱使用真实的公开笔记双链数据
+const graph = ref({ nodes: [], links: [] })
+const graphLoading = ref(true)
+const graphError = ref('')
 
 // 从 URL 查询参数派生筛选条件，保证“地址即状态”，便于回退和分享
 const page = computed(() => Number(route.query.page || 0))
@@ -73,6 +78,30 @@ async function loadFilters() {
   }
 }
 
+// 迷你图谱失败不影响首页列表，只在卡片内展示轻量提示
+async function loadGraph() {
+  graphLoading.value = true
+  graphError.value = ''
+  try {
+    const data = await api.get('/graph')
+    graph.value = {
+      nodes: Array.isArray(data?.nodes) ? data.nodes : [],
+      links: Array.isArray(data?.links) ? data.links : []
+    }
+  } catch (e) {
+    graphError.value = e.message
+  } finally {
+    graphLoading.value = false
+  }
+}
+
+function openNoteFromGraph(node) {
+  if (!node?.slug) {
+    return
+  }
+  router.push({ name: 'note', params: { slug: node.slug } })
+}
+
 // 统一更新查询参数：空值会被删除，防止 URL 里堆积 ?category=&page= 这类无效参数
 function updateQuery(patch) {
   const query = { ...route.query, ...patch }
@@ -115,6 +144,7 @@ function tagSizeClass(count) {
 onMounted(() => {
   loadNotes()
   loadFilters()
+  loadGraph()
 })
 // 深层监听查询参数，筛选、分页和浏览器前进后退都复用同一套加载逻辑
 watch(() => route.query, loadNotes, { deep: true })
@@ -144,39 +174,24 @@ watch(() => route.query, loadNotes, { deep: true })
               <span>个标签</span>
             </div>
           </div>
-          <div class="graph" aria-hidden="true">
-            <svg viewBox="0 0 220 112" fill="none">
-              <g stroke="#b9ccb4" stroke-width="1">
-                <line x1="54" y1="34" x2="112" y2="54" />
-                <line x1="112" y1="54" x2="172" y2="30" />
-                <line x1="112" y1="54" x2="154" y2="86" />
-                <line x1="112" y1="54" x2="64" y2="84" />
-                <line x1="54" y1="34" x2="34" y2="74" />
-                <line x1="172" y1="30" x2="196" y2="64" />
-                <line x1="64" y1="84" x2="154" y2="86" />
-              </g>
-              <g fill="#58795c">
-                <circle cx="112" cy="54" r="7" />
-                <circle cx="54" cy="34" r="4.5" />
-                <circle cx="172" cy="30" r="4.5" />
-                <circle cx="154" cy="86" r="4" />
-                <circle cx="64" cy="84" r="4" />
-              </g>
-              <g fill="#c9a08a">
-                <circle cx="34" cy="74" r="3" />
-                <circle cx="196" cy="64" r="3" />
-              </g>
-              <g font-family="JetBrains Mono, monospace" font-size="7" fill="#6b7264">
-                <text x="122" y="52">Obsidian</text>
-                <text x="12" y="28">前端</text>
-                <text x="182" y="26">后端</text>
-                <text x="162" y="96">生活</text>
-                <text x="44" y="98">指南</text>
-              </g>
-            </svg>
+          <div class="graph">
+            <div v-if="graphLoading" class="graph-placeholder" aria-hidden="true"></div>
+            <GraphCanvas
+              v-else-if="graph.nodes.length"
+              :nodes="graph.nodes"
+              :links="graph.links"
+              compact
+              single-click-opens
+              label-mode="top"
+              height="128px"
+              @open="openNoteFromGraph"
+            />
+            <p v-else class="graph-empty">
+              {{ graphError ? '图谱暂不可用' : '还没有可展示的关联' }}
+            </p>
             <div class="graph-cap">
-              <span>知识图谱 / GRAPH</span>
-              <span>{{ total }} notes</span>
+              <RouterLink to="/graph" class="graph-cap-link">知识图谱 / GRAPH</RouterLink>
+              <span>{{ graph.nodes.length }} notes</span>
             </div>
           </div>
         </section>

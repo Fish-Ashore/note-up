@@ -1,5 +1,6 @@
 package com.noteup.repo;
 
+import com.noteup.model.GraphLink;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -57,5 +58,32 @@ public class LinkRepository {
     public List<String> targetTitles(long sourceNoteId) {
         return jdbc.queryForList("SELECT target_title FROM link WHERE source_note_id = ?",
                 String.class, sourceNoteId);
+    }
+
+    /**
+     * 查询公开关系图谱的边：仅保留来源与目标都公开可见、且已解析到具体笔记的引用。
+     *
+     * <p>SQL 同时校验来源与目标的发布状态与软删标记，避免索引残留或历史记录把草稿、
+     * 已删除笔记暴露到公开图谱。相同来源/目标的多条引用合并为一条并统计 {@code weight}，
+     * 自引用在数据库层直接排除。</p>
+     *
+     * @return 按来源、目标排序的有向关系列表
+     */
+    public List<GraphLink> listPublishedGraphLinks() {
+        String sql = """
+                SELECT src.slug AS source, dst.slug AS target, COUNT(*) AS weight
+                FROM link l
+                JOIN note src ON src.id = l.source_note_id
+                JOIN note dst ON dst.id = l.target_note_id
+                WHERE src.publish = 1 AND src.deleted_at IS NULL
+                  AND dst.publish = 1 AND dst.deleted_at IS NULL
+                  AND src.id <> dst.id
+                GROUP BY src.slug, dst.slug
+                ORDER BY src.slug, dst.slug
+                """;
+        return jdbc.query(sql, (rs, rowNum) -> new GraphLink(
+                rs.getString("source"),
+                rs.getString("target"),
+                rs.getInt("weight")));
     }
 }

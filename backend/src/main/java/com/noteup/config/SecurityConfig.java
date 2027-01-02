@@ -61,7 +61,8 @@ public class SecurityConfig {
                         // 登录/注册由控制器自行校验凭证；钩子接口靠共享令牌鉴权。
                         .requestMatchers("/api/auth/**", "/api/hooks/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/notes/**", "/api/tags/**",
-                                "/api/categories/**", "/api/search/**", "/api/assets/**").permitAll()
+                                "/api/categories/**", "/api/search/**", "/api/assets/**",
+                                "/api/graph", "/api/graph/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/comments/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/comments").authenticated()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

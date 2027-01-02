@@ -83,6 +83,9 @@ cd frontend && npm install && npm run dev
 
 - 笔记列表、分类/标签筛选、分页
 - 笔记详情、标签、反向链接
+- 关系图谱：首页侧栏迷你图谱、详情页一跳局部图谱、`/graph` 完整交互图谱
+  - 基于真实双链数据的力导向布局，支持拖拽、缩放、平移与适配视图
+  - 支持节点搜索、分类/标签筛选、隐藏孤立节点、点击查看关联与双击打开笔记
 - FTS5 全文搜索
 - Vault 附件通过 `/api/assets/**` 提供
 - 仅 `publish: true` 且未软删的笔记可见
@@ -114,6 +117,7 @@ GET  /api/notes/{slug}
 GET  /api/notes/{slug}/comments
 GET  /api/tags
 GET  /api/categories
+GET  /api/graph
 GET  /api/search?q=
 GET  /api/assets/{path}
 ```
@@ -182,6 +186,7 @@ JAVA_HOME=/path/to/jdk-25 mvn test
 
 - Obsidian 方言转换（双链、图片、Callout、Dataview、公式、块 ID）
 - 全量索引：发布开关、标签、链接、反向链接、FTS 搜索
+- 关系图谱：仅包含公开笔记与已解析双链，正确统计出入度并排除草稿/未解析目标
 - 源文件删除后的软删行为
 
 ## 构建

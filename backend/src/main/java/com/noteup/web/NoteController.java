@@ -1,9 +1,11 @@
 package com.noteup.web;
 
+import com.noteup.model.GraphData;
 import com.noteup.model.NoteDetail;
 import com.noteup.model.NoteSummary;
 import com.noteup.model.SearchHit;
 import com.noteup.model.TagCount;
+import com.noteup.service.GraphService;
 import com.noteup.service.NoteService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,14 +30,17 @@ import java.util.List;
 public class NoteController {
 
     private final NoteService noteService;
+    private final GraphService graphService;
 
     /**
      * 构造控制器。
      *
-     * @param noteService 笔记查询服务
+     * @param noteService  笔记查询服务
+     * @param graphService 关系图谱查询服务
      */
-    public NoteController(NoteService noteService) {
+    public NoteController(NoteService noteService, GraphService graphService) {
         this.noteService = noteService;
+        this.graphService = graphService;
     }
 
     /**
@@ -107,5 +112,18 @@ public class NoteController {
     public List<SearchHit> search(@RequestParam String q,
                                   @RequestParam(defaultValue = "30") int limit) {
         return noteService.search(q, limit);
+    }
+
+    /**
+     * 获取公开关系图谱，对应 {@code GET /api/graph}，允许匿名访问。
+     *
+     * <p>节点仅包含已发布且未删除的笔记，边只包含两端都公开的已解析 wiki 链接；
+     * 草稿、已删除笔记与未解析链接不会出现在结果中。</p>
+     *
+     * @return 公开节点与有向引用边
+     */
+    @GetMapping("/graph")
+    public GraphData graph() {
+        return graphService.graph();
     }
 }

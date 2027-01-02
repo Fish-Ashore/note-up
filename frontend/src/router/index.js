@@ -20,6 +20,11 @@ const routes = [
     component: () => import('../pages/NoteDetail.vue')
   },
   {
+    path: '/graph',
+    name: 'graph',
+    component: () => import('../pages/Graph.vue')
+  },
+  {
     path: '/search',
     name: 'search',
     component: () => import('../pages/Search.vue')
@@ -113,6 +118,7 @@ router.afterEach((to) => {
   // 路由名到页面标题的映射；详情页未在此表中，单独兜底为“阅读”
   const titles = {
     home: '笔记',
+    graph: '关系图谱',
     search: '搜索',
     login: '登录',
     register: '注册',

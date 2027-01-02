@@ -1,5 +1,8 @@
 package com.noteup.service;
 
+import com.noteup.model.GraphData;
+import com.noteup.model.GraphLink;
+import com.noteup.model.GraphNode;
 import com.noteup.model.IndexResult;
 import com.noteup.model.Note;
 import com.noteup.repo.NoteRepository;
@@ -119,6 +122,10 @@ class VaultIndexerIntegrationTest {
     @Autowired
     private NoteService noteService;
 
+    /** 用于验证公开关系图谱只包含已发布笔记与已解析链接。 */
+    @Autowired
+    private GraphService graphService;
+
     /**
      * 验证索引范围与派生数据构建。
      *
@@ -151,6 +158,36 @@ class VaultIndexerIntegrationTest {
         assertTrue(noteRepository.listBacklinks(other.id()).stream()
                 .anyMatch(note -> note.slug().equals("hello")));
         assertFalse(noteService.search("hello", 10).isEmpty());
+    }
+
+    /**
+     * 验证公开关系图谱的节点/边筛选与度统计。
+     *
+     * <p>两篇已发布笔记互相引用，未发布笔记、指向不存在目标的链接都不应进入图谱；
+     * 双向引用使两篇笔记的 degree 均为 1，且入度、出度各为 1。</p>
+     */
+    @Test
+    void buildsGraphFromPublishedNotesAndResolvedLinks() {
+        indexer.reindex();
+
+        GraphData graph = graphService.graph();
+        assertEquals(2, graph.nodes().size());
+        assertTrue(graph.nodes().stream().map(GraphNode::slug).toList().containsAll(List.of("hello", "other")));
+        assertFalse(graph.nodes().stream().anyMatch(node -> node.slug().equals("private")));
+
+        assertEquals(2, graph.links().size());
+        assertTrue(graph.links().contains(new GraphLink("hello", "other", 1)));
+        assertTrue(graph.links().contains(new GraphLink("other", "hello", 1)));
+        assertFalse(graph.links().stream().anyMatch(link -> link.target().equals("private")));
+
+        GraphNode hello = graph.nodes().stream()
+                .filter(node -> node.slug().equals("hello"))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(1, hello.degree());
+        assertEquals(1, hello.inDegree());
+        assertEquals(1, hello.outDegree());
+        assertEquals(List.of("one", "two"), hello.tags());
     }
 
     /**

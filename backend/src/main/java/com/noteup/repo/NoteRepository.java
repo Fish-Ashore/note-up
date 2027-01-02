@@ -305,6 +305,25 @@ public class NoteRepository {
     }
 
     /**
+     * 列出全部公开笔记的精简元数据，供关系图谱构建节点，避免加载正文与渲染 HTML。
+     *
+     * @return 已发布且未删除的笔记摘要，按标题与主键稳定排序
+     */
+    public List<PublishedNote> listPublishedBrief() {
+        String sql = """
+                SELECT id, slug, title, category
+                FROM note
+                WHERE publish = 1 AND deleted_at IS NULL
+                ORDER BY title, id
+                """;
+        return jdbc.query(sql, (rs, rowNum) -> new PublishedNote(
+                rs.getLong("id"),
+                rs.getString("slug"),
+                rs.getString("title"),
+                rs.getString("category")));
+    }
+
+    /**
      * 查询指向目标笔记的反向链接来源，仅返回公开可见的来源笔记。
      *
      * <p>只按 {@code target_note_id} 匹配：指向尚不存在笔记的链接不会出现在反链中，
@@ -474,5 +493,16 @@ public class NoteRepository {
      * @param args      与片段中占位符顺序一致的参数
      */
     private record QueryParts(String fromWhere, List<Object> args) {
+    }
+
+    /**
+     * 关系图谱构建节点所需的最小笔记字段集合。
+     *
+     * @param id       笔记主键，用于查询标签
+     * @param slug     对外唯一标识
+     * @param title    标题
+     * @param category 分类，可为 {@code null}
+     */
+    public record PublishedNote(long id, String slug, String title, String category) {
     }
 }

@@ -52,6 +52,7 @@ function logout() {
       <!-- 主导航；管理入口仅管理员可见 -->
       <nav class="nav-links">
         <RouterLink to="/">首页</RouterLink>
+        <RouterLink :to="{ name: 'graph' }">图谱</RouterLink>
         <RouterLink :to="{ name: 'search' }">搜索</RouterLink>
         <RouterLink v-if="auth.isAdmin" to="/admin">管理</RouterLink>
       </nav>

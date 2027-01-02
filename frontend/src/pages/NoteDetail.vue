@@ -8,16 +8,28 @@
  * 交互流程：进入页面加载 → 成功则同步 document.title → 失败展示错误态。
  */
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api/client'
+import GraphCanvas from '../components/GraphCanvas.vue'
 import MarkdownContent from '../components/MarkdownContent.vue'
 import CommentSection from '../components/CommentSection.vue'
+import { neighborhood } from '../utils/graph'
 import { formatDate, tagUrl } from '../utils/format'
 
 const route = useRoute()
+const router = useRouter()
 const note = ref(null)
 const loading = ref(true)
 const error = ref('')
+const graph = ref({ nodes: [], links: [] })
+
+// 局部图谱：当前笔记 + 一跳相邻笔记 + 它们之间的链接
+const localGraph = computed(() => {
+  if (!note.value) {
+    return { nodes: [], links: [] }
+  }
+  return neighborhood(graph.value.nodes, graph.value.links, note.value.slug)
+})
 
 // 页面标题已在 header 单独渲染；若正文首个 h1 与标题重复则去掉，避免出现两个相同大标题
 const contentHtml = computed(() => {
@@ -37,15 +49,34 @@ async function load() {
   loading.value = true
   error.value = ''
   note.value = null
+  graph.value = { nodes: [], links: [] }
   try {
-    // slug 可能含中文或特殊字符，必须先编码再拼进接口路径
-    note.value = await api.get(`/notes/${encodeURIComponent(route.params.slug)}`)
+    // slug 可能含中文或特殊字符，必须先编码再拼进接口路径；图谱失败不影响正文阅读
+    const [detail, graphData] = await Promise.all([
+      api.get(`/notes/${encodeURIComponent(route.params.slug)}`),
+      api.get('/graph').catch(() => null)
+    ])
+    note.value = detail
+    if (graphData) {
+      graph.value = {
+        nodes: Array.isArray(graphData.nodes) ? graphData.nodes : [],
+        links: Array.isArray(graphData.links) ? graphData.links : []
+      }
+    }
     document.title = `${note.value.title} · Note-Up`
   } catch (e) {
     error.value = e.message
   } finally {
     loading.value = false
   }
+}
+
+function openLocalNode(node) {
+  const slug = node?.slug
+  if (!slug || slug === note.value?.slug) {
+    return
+  }
+  router.push({ name: 'note', params: { slug } })
 }
 
 // slug 变化即重新加载（immediate 覆盖首次进入），站内上一篇/下一篇跳转也会复用此逻辑
@@ -56,6 +87,13 @@ watch(() => route.params.slug, load, { immediate: true })
   <div class="page note-page">
     <div class="note-topbar">
       <RouterLink class="back-link" to="/">← 返回笔记列表</RouterLink>
+      <RouterLink
+        v-if="note"
+        class="back-link"
+        :to="{ name: 'graph', query: { focus: note.slug } }"
+      >
+        在关系图谱中查看 →
+      </RouterLink>
     </div>
 
     <p v-if="loading" class="muted">加载中…</p>
@@ -101,6 +139,34 @@ watch(() => route.params.slug, load, { immediate: true })
           </li>
         </ul>
       </aside>
+
+      <!-- 局部关系图谱：只展示当前笔记与一跳邻域，点击相邻节点可继续跳转 -->
+      <section v-if="localGraph.nodes.length" class="local-graph">
+        <div class="local-graph-head">
+          <div>
+            <h2>关系图谱</h2>
+            <p class="muted small">与这篇笔记直接相连的公开笔记</p>
+          </div>
+          <RouterLink
+            class="btn btn-ghost btn-sm"
+            :to="{ name: 'graph', query: { focus: note.slug } }"
+          >
+            查看完整图谱
+          </RouterLink>
+        </div>
+        <GraphCanvas
+          :nodes="localGraph.nodes"
+          :links="localGraph.links"
+          :center-id="note.slug"
+          medium
+          single-click-opens
+          height="clamp(320px, 44vh, 420px)"
+          @open="openLocalNode"
+        />
+        <p v-if="localGraph.links.length === 0" class="muted small local-graph-empty">
+          这篇笔记还没有与其他公开笔记建立双链。
+        </p>
+      </section>
 
       <!-- 评论区：传入 slug 由子组件自行处理登录态、加载与提交 -->
       <CommentSection :slug="note.slug" />
